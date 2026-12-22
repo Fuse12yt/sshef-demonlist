@@ -1,114 +1,114 @@
-NOUVEAUX.forEach(n => LEVELS.splice(n.rang - 1, 0, { victors: [], verifier: "?", ...n, id: n.nom.toLowerCase().replace(/[^a-z0-9]+/g, "-") }));
-const $ = id => document.getElementById(id);
-const norme = s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const propre = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
-const actif = SUPA_URL !== "A_REMPLACER";
-const sb = actif ? supabase.createClient(SUPA_URL, SUPA_KEY) : null;
-let token = localStorage.getItem("token"), moi = null, comptes = [], demandes = [], neufs = [];
+const $ = s => document.querySelector(s);
+const p = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+let token = localStorage.getItem("s_token"), D = { niveaux: [], joueurs: [], faits: [], attente: [], textes: {}, moi: null };
 
-const valides = p => demandes.filter(d => d.ok && norme(d.pseudo) === norme(p)).map(d => d.level);
-const aFini = (l, p) => valides(p).includes(l.id) || [l.verifier, ...l.victors].some(x => norme(x) === norme(p));
-const finis = p => LEVELS.filter(l => aFini(l, p));
-const total = p => finis(p).reduce((s, l) => s + l.points, 0);
-function joueurs() {
-  const j = {};
-  LEVELS.forEach(l => [l.verifier, ...l.victors].forEach(n => { if (n !== "?") j[norme(n)] = n; }));
-  comptes.forEach(p => j[norme(p)] = p);
-  return Object.values(j).sort((a, b) => total(b) - total(a));
-}
-
-const carte = (l, i) => `<a class="carte ${moi && !moi.admin && aFini(l, moi.pseudo) ? "fini" : ""} ${neufs.includes(l.id) ? "neuf" : ""}"
-  style="animation-delay:${i * 50}ms" href="#level/${l.id}" data-nom="${propre(norme(l.nom))}">
-  <img src="${propre(l.image)}" alt=""><div class="corps"><span class="rang">#${LEVELS.indexOf(l) + 1}</span><b>${propre(l.nom)}</b><span class="pts">${l.points}</span></div></a>`;
-const ligne = (gauche, droite, lien) => `<a class="carte ligne" ${lien ? `href="${lien}"` : ""}><div class="corps"><b>${gauche}</b><span class="pts">${droite}</span></div></a>`;
-const lienJoueur = p => `<a class="btn" href="#joueur/${encodeURIComponent(p)}">${propre(p)}</a>`;
-
-const pages = {
-  accueil: () => `<div class="hero"><h1>SSHEF DEMONLIST</h1><p>Les demons les plus durs de notre groupe. Qui sera n°1 ?</p>
-    <a class="btn" href="#levels">Voir les levels</a><a class="btn" href="#classement">Classement</a></div>
-    <div class="stats"><div><b>${LEVELS.length}</b>levels</div><div><b>${joueurs().length}</b>joueurs</div></div>
-    <h2>Le top 3</h2><div class="grille">${LEVELS.slice(0, 3).map(carte).join("")}</div>`,
-  levels: () => `<h2>Tous les levels</h2><input id="recherche" placeholder="🔍 Chercher un level"><div class="grille">${LEVELS.map(carte).join("")}</div>`,
-  level: id => {
-    const l = LEVELS.find(x => x.id === id);
-    if (!l) return "<h2>Level introuvable</h2>";
-    const gagnants = joueurs().filter(p => aFini(l, p) && norme(p) !== norme(l.verifier));
-    let action = `<a class="btn" href="#compte">Connecte-toi pour le valider</a>`;
-    if (moi?.admin) action = "";
-    else if (moi) action = aFini(l, moi.pseudo) ? "<h2>✅ Tu l'as fini</h2>"
-      : demandes.some(d => d.level === id && d.pseudo === moi.pseudo) ? "<h2>⏳ En attente d'un admin</h2>"
-      : `<button data-id="${l.id}">J'ai fini ce level</button>`;
-    return `<div class="grande"><a href="#levels">← Retour</a><div class="carte"><img src="${propre(l.image)}" alt=""></div>
-      <h1>#${LEVELS.indexOf(l) + 1} ${propre(l.nom)}</h1>
-      <div class="stats"><div><b>${l.points}</b>points</div><div><b>${gagnants.length}</b>victors</div></div>
-      <p>Verifier : ${lienJoueur(l.verifier)}</p><p>Victors : ${gagnants.map(lienJoueur).join("") || "Aucun pour l'instant"}</p>
-      ${l.createur ? `<p>Créateur : ${propre(l.createur)}</p>` : ""}${l.idGD ? `<p>ID du level : ${propre(l.idGD)}</p>` : ""}
-      ${l.description ? `<p>${propre(l.description)}</p>` : ""}${/^https:/.test(l.video) ? `<a class="btn" href="${propre(l.video)}" target="_blank">▶ Voir la vidéo</a>` : ""}
-      <div>${action}</div></div>`;
-  },
-  classement: () => `<h2>Classement des joueurs</h2>${joueurs().map((p, i) =>
-    ligne(`${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)} ${propre(p)}`, total(p) + " pts", "#joueur/" + encodeURIComponent(p))).join("")}`,
-  joueur: p => `<div class="hero"><h1>${propre(p)}</h1><div class="stats"><div><b>${total(p)}</b>points</div><div><b>${finis(p).length}</b>levels finis</div></div></div>
-    <div class="grille">${finis(p).map(carte).join("")}</div>`,
-  infos: () => `<div class="grande"><h2>Comment ça marche ?</h2><p>1. Crée ton compte.<br>2. Ouvre un level et clique sur « J'ai fini ».<br>3. Un admin répond Oui ou Non.<br>4. Si c'est Oui, tu gagnes les points.</p>
-    <h2>Les points</h2><p>Plus le level est dur, plus il rapporte. Le verifier d'un level reçoit aussi les points.</p></div>`,
-  compte: () => {
-    if (!actif) return `<div class="boite">⚠️ Comptes pas encore activés : remplis config.js</div>`;
-    if (!moi) return `<form class="boite" id="connexion"><h2>Mon compte</h2><input id="pseudo" placeholder="Pseudo" required maxlength="20">
-      <input id="mdp" type="password" placeholder="Mot de passe (6 min.)" required minlength="6"><button value="connexion">Se connecter</button><button value="inscription">Créer un compte</button></form>`;
-    const attente = demandes.filter(d => !d.ok);
-    const corps = moi.admin ? `<h2>Demandes à valider</h2>` + (attente.map(d => `<div class="carte ligne"><div class="corps"><b>${propre(d.pseudo)} : ${propre(LEVELS.find(l => l.id === d.level)?.nom || d.level)}</b>
-      <span><button data-p="${propre(d.pseudo)}" data-l="${propre(d.level)}" data-oui="1">Oui</button><button data-p="${propre(d.pseudo)}" data-l="${propre(d.level)}" data-oui="">Non</button></span></div></div>`).join("") || "<p>Aucune demande.</p>")
-      : pages.joueur(moi.pseudo);
-    return `${corps}<p><button id="sortir">Se déconnecter</button></p>`;
-  }
-};
-
-function afficher() {
-  const [nom, arg] = location.hash.slice(1).split("/");
-  const page = pages[nom] ? nom : "accueil";
-  $("page").innerHTML = pages[page](decodeURIComponent(arg || ""));
-  $("page").style.animation = "none"; $("page").offsetWidth; $("page").style.animation = "";
-  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("actif", a.hash === "#" + page));
-  $("lienCompte").textContent = moi ? moi.pseudo : "Connexion";
-  scrollTo(0, 0);
-}
-async function appel(f, args) {
-  const { data, error } = await sb.rpc(f, args);
+async function appel(f, a) {
+  const { data, error } = await sb.rpc(f, a);
   if (error) { alert(error.code === "23505" ? "Ce pseudo est déjà pris." : error.message); throw error; }
   return data;
 }
-async function charger() {
-  if (actif) {
-    const e = await appel("etat");
-    comptes = e.joueurs; demandes = e.demandes;
-    moi = token ? await appel("moi", { t: token }) : null;
-    if (moi) {
-      const ids = LEVELS.map(l => l.id);
-      if (moi.vus) neufs = [...new Set([...neufs, ...ids.filter(i => !moi.vus.includes(i))])];
-      await appel("marquer_vus", { t: token, v: ids });
-      if (neufs.length && !location.hash) location.hash = "levels";
-    }
+async function charger() { D = await appel("s_etat", { t: token }); afficher(); }
+const niveau = id => D.niveaux.find(n => n.id == id);
+const finis = (j, jours) => D.faits.filter(f => f.pseudo === j && (!jours || Date.now() - new Date(f.quand) < jours * 864e5)).map(f => niveau(f.niveau)).filter(Boolean);
+const total = l => l.reduce((s, n) => s + n.points, 0);
+const admin = () => D.moi?.admin;
+
+const carte = (n, i) => `<a class="carte ${D.moi && finis(D.moi.pseudo).includes(n) ? "fini" : ""}" style="animation-delay:${i * 50}ms" href="#level/${n.id}" data-nom="${p(n.nom.toLowerCase())}">
+  <img src="${p(n.image || "images/b.jpg")}" alt=""><div class="corps"><span class="rang">#${n.pos}</span><b>${p(n.nom)}</b><span class="pts">${n.points} pts</span></div></a>`;
+
+const pages = {
+  accueil: () => `<div class="hero"><h1>SSHEF DEMONLIST</h1><p>${p(D.textes.accueil)}</p><a class="btn" href="#levels">Voir les levels</a><a class="btn" href="#compte">${D.moi ? "Mon profil" : "Créer mon compte"}</a></div>
+    <div class="stats"><div><b>${D.niveaux.length}</b>levels</div><div><b>${D.joueurs.length}</b>joueurs</div><div><b>${D.faits.length}</b>validations</div></div>
+    <h2>Le top 3</h2><div class="grille">${D.niveaux.slice(0, 3).map(carte).join("")}</div>
+    ${admin() ? `<form data-f="texte" data-cle="accueil"><textarea name="val">${p(D.textes.accueil)}</textarea><button>Enregistrer le texte</button></form>` : ""}`,
+  levels: () => `<h2>Tous les levels</h2><input id="recherche" placeholder="🔍 Chercher un level"><div class="grille">${D.niveaux.map(carte).join("")}${admin() ? `<a class="carte plus" href="#edit/nouveau">+</a>` : ""}</div>`,
+  level: id => {
+    const n = niveau(id);
+    if (!n) return "<h2>Level introuvable</h2>";
+    let action = `<a class="btn" href="#compte">Connecte-toi pour le valider</a>`;
+    if (admin()) action = `<a class="btn" href="#edit/${n.id}">✏️ Modifier</a><button data-suppr="${n.id}">🗑️ Supprimer</button>`;
+    else if (D.moi) action = finis(D.moi.pseudo).includes(n) ? "<h2>✅ Validé</h2>" : D.attente.some(a => a.niveau === n.id) ? "<h2>⏳ En attente d'un admin</h2>" : `<button data-fini="${n.id}">J'ai fini ce level</button>`;
+    return `<div class="grande"><a href="#levels">← Retour</a><div class="carte"><img src="${p(n.image || "images/b.jpg")}" alt=""></div><h1>#${n.pos} ${p(n.nom)}</h1>
+      <div class="stats"><div><b>${n.points}</b>points</div></div><p>${p(n.description)}</p>${/^https:/.test(n.video) ? `<a class="btn" href="${p(n.video)}" target="_blank">▶ Vidéo</a>` : ""}<div>${action}</div></div>`;
+  },
+  edit: id => {
+    if (!admin()) return "<h2>Réservé aux admins</h2>";
+    const n = niveau(id) || { nom: "", points: 50, pos: D.niveaux.length + 1, description: "", video: "" };
+    return `<form class="boite" data-f="niveau" data-id="${n.id || ""}"><h2>${n.id ? "Modifier" : "Nouveau level"}</h2>
+      Nom<input name="nom" required value="${p(n.nom)}">Classement<input name="pos" type="number" min="1" required value="${n.pos}">
+      Points<input name="points" type="number" min="0" required value="${n.points}">Description<textarea name="description">${p(n.description)}</textarea>
+      Lien vidéo<input name="video" value="${p(n.video)}">Image<input name="fichier" type="file" accept="image/*"><button>Enregistrer</button></form>`;
+  },
+  classement: (per = "tout") => {
+    const jours = { jour: 1, semaine: 7, mois: 30 }[per];
+    const liste = D.joueurs.map(j => [j, finis(j, jours)]).sort((a, b) => total(b[1]) - total(a[1]));
+    return `<h2>Classement</h2>${[["jour", "24 h"], ["semaine", "7 jours"], ["mois", "30 jours"], ["tout", "Toujours"]].map(([k, t]) => `<a class="btn" href="#classement/${k}">${k === per ? "● " : ""}${t}</a>`).join("")}
+      ${liste.map(([j, f], i) => `<a class="carte ligne" style="animation-delay:${i * 80}ms" href="#joueur/${encodeURIComponent(j)}"><div class="corps"><b>${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)} ${p(j)}</b><span class="pts">${total(f)} pts</span></div></a>`).join("") || "<p>Aucun joueur pour l'instant. Sois le premier !</p>"}`;
+  },
+  joueur: j => `<div class="hero"><h1>${p(j)}</h1><div class="stats"><div><b>${total(finis(j))}</b>points</div><div><b>${finis(j).length}</b>levels</div></div></div><div class="grille">${finis(j).map(carte).join("")}</div>`,
+  infos: () => `<div class="grande"><h2>Comment ça marche ?</h2><p style="white-space:pre-line">${p(D.textes.infos)}</p>${admin() ? `<form data-f="texte" data-cle="infos"><textarea name="val" rows="10">${p(D.textes.infos)}</textarea><button>Enregistrer</button></form>` : ""}</div>`,
+  compte: () => {
+    if (!D.moi) return `<form class="boite" data-f="compte"><h2>Mon compte</h2><input name="pseudo" placeholder="Pseudo" required maxlength="20"><input name="mdp" type="password" placeholder="Mot de passe (6 min.)" required minlength="6">
+      <button value="s_connexion">Se connecter</button><button value="s_inscription">Créer un compte</button></form>`;
+    const corps = admin() ? `<h2>Demandes à valider</h2>${D.attente.map(a => `<div class="carte ligne"><div class="corps"><b>${p(a.pseudo)} : ${p(niveau(a.niveau)?.nom)}</b><span>
+      <button data-juge="${a.niveau}" data-j="${p(a.pseudo)}" data-oui="1">Oui</button><button data-juge="${a.niveau}" data-j="${p(a.pseudo)}" data-oui="">Non</button></span></div></div>`).join("") || "<p>Aucune demande.</p>"}` : pages.joueur(D.moi.pseudo);
+    return corps + `<p><button id="sortir">Se déconnecter</button></p>`;
   }
-  afficher();
+};
+function afficher() {
+  const [nom, arg] = location.hash.slice(1).split("/");
+  const page = pages[nom] ? nom : "accueil";
+  $("#page").innerHTML = pages[page](arg ? decodeURIComponent(arg) : undefined);
+  $("#page").style.animation = "none"; $("#page").offsetWidth; $("#page").style.animation = "";
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("actif", a.hash === "#" + page));
+  $("#lienCompte").textContent = D.moi ? D.moi.pseudo : "Connexion";
 }
-addEventListener("hashchange", afficher);
-addEventListener("input", e => {
-  if (e.target.id === "recherche") document.querySelectorAll(".grille .carte").forEach(c => c.hidden = !c.dataset.nom.includes(norme(e.target.value)));
-});
+function tuto() {
+  document.body.insertAdjacentHTML("beforeend", `<div id="tuto"><div class="boite"><h2>Bienvenue ! 🎉</h2><p>1. Ouvre « Levels » et choisis un level.</p><p>2. Clique sur « J'ai fini ce level ».</p><p>3. Un admin vérifie et répond Oui ou Non.</p><p>4. Si c'est Oui, tes points montent au classement.</p><button id="ferme">C'est parti</button></div></div>`);
+}
+function image(fichier) {
+  return new Promise((ok, non) => {
+    const i = new Image();
+    i.onload = () => { const c = document.createElement("canvas"); c.width = 480; c.height = 270;
+      const e = Math.max(480 / i.width, 270 / i.height);
+      c.getContext("2d").drawImage(i, (480 - i.width * e) / 2, (270 - i.height * e) / 2, i.width * e, i.height * e);
+      ok(c.toDataURL("image/jpeg", .8)); };
+    i.onerror = () => { alert("Image illisible : utilise un JPG ou un PNG."); non(); };
+    i.src = URL.createObjectURL(fichier);
+  });
+}
+addEventListener("hashchange", () => { afficher(); scrollTo(0, 0); });
+addEventListener("input", e => { if (e.target.id === "recherche") document.querySelectorAll("a[data-nom]").forEach(c => c.hidden = !c.dataset.nom.includes(e.target.value.toLowerCase())); });
 addEventListener("submit", async e => {
   e.preventDefault();
-  token = await appel(e.submitter.value, { p: $("pseudo").value, m: $("mdp").value });
-  localStorage.setItem("token", token);
-  await charger();
+  const f = e.target, v = Object.fromEntries(new FormData(f));
+  if (f.dataset.f === "compte") {
+    const action = e.submitter.value;
+    token = await appel(action, { p: v.pseudo, m: v.mdp });
+    localStorage.setItem("s_token", token);
+    await charger();
+    if (action === "s_inscription") tuto();
+  } else if (f.dataset.f === "texte") {
+    await appel("s_texte", { t: token, c: f.dataset.cle, v: v.val });
+    await charger(); alert("Enregistré ✅");
+  } else {
+    const img = v.fichier.size ? await image(v.fichier) : null;
+    await appel("s_niveau", { t: token, i: f.dataset.id ? +f.dataset.id : null, n: v.nom, pts: +v.points, rang: +v.pos, img, d: v.description, vid: v.video });
+    location.hash = "levels"; await charger();
+  }
 });
 addEventListener("click", async e => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.id === "sortir") { localStorage.removeItem("token"); location.reload(); return; }
-  if (b.dataset.id) await appel("demander", { t: token, l: b.dataset.id });
-  else if (b.dataset.l) await appel("juger", { t: token, p: b.dataset.p, l: b.dataset.l, oui: !!b.dataset.oui });
+  const d = b.dataset;
+  if (b.id === "ferme") return $("#tuto").remove();
+  if (b.id === "sortir") { localStorage.removeItem("s_token"); location.reload(); return; }
+  if (d.fini) await appel("s_demander", { t: token, n: +d.fini });
+  else if (d.juge) await appel("s_juger", { t: token, p: d.j, n: +d.juge, oui: !!d.oui });
+  else if (d.suppr && confirm("Supprimer ce level ?")) { await appel("s_supprimer", { t: token, i: +d.suppr }); location.hash = "levels"; }
   else return;
   await charger();
 });
 charger();
+setInterval(() => { if (!document.activeElement.matches("input,textarea") && !/#edit|#infos/.test(location.hash) && !$("#tuto")) charger(); }, 30000);

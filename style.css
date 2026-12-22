@@ -27,3 +27,12 @@ input{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:10px;borde
 footer{text-align:center;padding:24px;color:#889}
 @keyframes entree{from{opacity:0;transform:translateY(20px)}}
 @keyframes arrive{from{opacity:0;transform:scale(1.6) rotate(6deg)}}
+textarea,select{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:10px;background:#0b0e1c;color:#fff;border:1px solid #ffffff30}
+.plus{display:flex;align-items:center;justify-content:center;font-size:64px;min-height:180px;border:2px dashed var(--bleu);color:var(--bleu)}
+.hero h1{animation:flotte 4s ease-in-out infinite}
+.carte img{transition:transform .4s}a.carte:hover img{transform:scale(1.1)}
+.logo{animation:lueur 3s infinite alternate}
+#tuto{position:fixed;inset:0;z-index:5;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px;animation:entree .4s}
+@keyframes flotte{50%{transform:translateY(-10px)}}
+@keyframes lueur{to{text-shadow:0 0 18px var(--or)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
