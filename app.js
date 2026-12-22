@@ -8,29 +8,70 @@ async function appel(f, a) {
   if (error) { alert(error.code === "23505" ? "Ce pseudo est déjà pris." : error.message); throw error; }
   return data;
 }
-async function charger() { D = await appel("s_etat", { t: token }); afficher(); }
+let avantJSON = "";
+async function charger() {
+  const x = await appel("s_etat", { t: token }), j = JSON.stringify(x);
+  if (j === avantJSON) return;
+  avantJSON = j; D = x; afficher();
+}
 const niveau = id => D.niveaux.find(n => n.id == id);
 const finis = (j, jours) => D.faits.filter(f => f.pseudo === j && (!jours || Date.now() - new Date(f.quand) < jours * 864e5)).map(f => niveau(f.niveau)).filter(Boolean);
 const total = l => l.reduce((s, n) => s + n.points, 0);
 const admin = () => D.moi?.admin;
 
-const carte = (n, i) => `<a class="carte ${D.moi && finis(D.moi.pseudo).includes(n) ? "fini" : ""}" style="animation-delay:${i * 50}ms" href="#level/${n.id}" data-nom="${p(n.nom.toLowerCase())}">
-  <img src="${p(n.image || "images/b.jpg")}" alt=""><div class="corps"><span class="rang">#${n.pos}</span><b>${p(n.nom)}</b><span class="pts">${n.points} pts</span></div></a>`;
+function lecteur(n) {
+  const y = String(n.video || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+  if (y) return `<iframe src="https://www.youtube.com/embed/${y[1]}?autoplay=1&mute=1&playsinline=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+  if (/^https:.*\.(mp4|webm)$/i.test(n.video)) return `<video src="${p(n.video)}" autoplay muted controls playsinline></video>`;
+  return `<img src="${p(n.image || "images/b.jpg")}" alt="">`;
+}
+const gagnants = n => D.faits.filter(f => f.niveau === n.id).sort((a, b) => new Date(a.quand) - new Date(b.quand));
+const teintes = {};
+function colorer() {
+  document.querySelectorAll("[data-img]").forEach(el => {
+    const src = el.dataset.img, pose = c => el.style.setProperty("--c", c);
+    if (teintes[src]) return pose(teintes[src]);
+    const i = new Image();
+    i.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = 16;
+      const x = c.getContext("2d"); x.drawImage(i, 0, 0, 16, 16);
+      const d = x.getImageData(0, 0, 16, 16).data; let t = [0, 0, 0], s = 0;
+      for (let k = 0; k < d.length; k += 4) {
+        const w = Math.max(d[k], d[k+1], d[k+2]) - Math.min(d[k], d[k+1], d[k+2]) + 10;
+        s += w; for (let a = 0; a < 3; a++) t[a] += d[k+a] * w;
+      }
+      pose(teintes[src] = `rgb(${t.map(v => Math.round(v / s))})`);
+    };
+    i.src = src;
+  });
+}
+const carte = (n, i) => `<a class="carte ${D.moi && finis(D.moi.pseudo).includes(n) ? "fini" : ""}" data-img="${p(n.image || "images/b.jpg")}" style="animation-delay:${i * 40}ms" href="#level/${n.id}" data-nom="${p(n.nom.toLowerCase())}">
+  <img src="${p(n.image || "images/b.jpg")}" alt=""><div class="corps"><span class="rang">#${n.pos}</span><b>${p(n.nom)}</b><span class="pts">${n.points} pts</span></div><small>✅ ${gagnants(n).length} joueur(s)</small></a>`;
 
 const pages = {
-  accueil: () => `<div class="hero"><h1>SSHEF DEMONLIST</h1><p>${p(D.textes.accueil)}</p><a class="btn" href="#levels">Voir les levels</a><a class="btn" href="#compte">${D.moi ? "Mon profil" : "Créer mon compte"}</a></div>
+  accueil: () => `<div class="hero"><h1>SSHEFA DEMONLIST</h1><p>${p(D.textes.accueil)}</p><a class="btn" href="#levels">Voir les levels</a><a class="btn" href="#compte">${D.moi ? "Mon profil" : "Créer mon compte"}</a></div>
     <div class="stats"><div><b>${D.niveaux.length}</b>levels</div><div><b>${D.joueurs.length}</b>joueurs</div><div><b>${D.faits.length}</b>validations</div></div>
     <h2>Le top 3</h2><div class="grille">${D.niveaux.slice(0, 3).map(carte).join("")}</div>
     ${admin() ? `<form data-f="texte" data-cle="accueil"><textarea name="val">${p(D.textes.accueil)}</textarea><button>Enregistrer le texte</button></form>` : ""}`,
-  levels: () => `<h2>Tous les levels</h2><input id="recherche" placeholder="🔍 Chercher un level"><div class="grille">${D.niveaux.map(carte).join("")}${admin() ? `<a class="carte plus" href="#edit/nouveau">+</a>` : ""}</div>`,
+  levels: (f = "tous") => {
+    const mes = D.moi ? finis(D.moi.pseudo) : [];
+    const filtres = { tous: ["Tous", () => true], top10: ["Top 10", n => n.pos <= 10], "11-20": ["11 à 20", n => n.pos > 10 && n.pos <= 20], suite: ["21 et +", n => n.pos > 20] };
+    if (D.moi && !admin()) { filtres.afaire = ["À faire", n => !mes.includes(n)]; filtres.finis = ["Mes finis", n => mes.includes(n)]; }
+    const liste = D.niveaux.filter((filtres[f] || filtres.tous)[1]);
+    return `<h2>Les levels</h2><div class="puces">${Object.entries(filtres).map(([k, v]) => `<a class="${k === f ? "on" : ""}" href="#levels/${k}">${v[0]}</a>`).join("")}</div>
+      <input id="recherche" placeholder="🔍 Chercher un level"><div class="grille">${liste.map(carte).join("")}${admin() ? `<a class="carte plus" href="#edit/nouveau">+</a>` : ""}</div>`;
+  },
   level: id => {
     const n = niveau(id);
     if (!n) return "<h2>Level introuvable</h2>";
     let action = `<a class="btn" href="#compte">Connecte-toi pour le valider</a>`;
     if (admin()) action = `<a class="btn" href="#edit/${n.id}">✏️ Modifier</a><button data-suppr="${n.id}">🗑️ Supprimer</button>`;
     else if (D.moi) action = finis(D.moi.pseudo).includes(n) ? "<h2>✅ Validé</h2>" : D.attente.some(a => a.niveau === n.id) ? "<h2>⏳ En attente d'un admin</h2>" : `<button data-fini="${n.id}">J'ai fini ce level</button>`;
-    return `<div class="grande"><a href="#levels">← Retour</a><div class="carte"><img src="${p(n.image || "images/b.jpg")}" alt=""></div><h1>#${n.pos} ${p(n.nom)}</h1>
-      <div class="stats"><div><b>${n.points}</b>points</div></div><p>${p(n.description)}</p>${/^https:/.test(n.video) ? `<a class="btn" href="${p(n.video)}" target="_blank">▶ Vidéo</a>` : ""}<div>${action}</div></div>`;
+    const avant = D.niveaux[n.pos - 2], apres = D.niveaux[n.pos];
+    return `<div class="grande fiche" data-img="${p(n.image || "images/b.jpg")}"><a href="#levels">← Retour</a><div class="carte ecran">${lecteur(n)}</div><h1>#${n.pos} ${p(n.nom)}</h1>
+      <div class="stats"><div><b>${n.points}</b>points</div><div><b>${gagnants(n).length}</b>ont fini</div></div><p>${p(n.description)}</p><div>${action}</div>
+      <h2>Ils ont fini ce level</h2>${gagnants(n).map((f, i) => `<a class="carte ligne" href="#joueur/${encodeURIComponent(f.pseudo)}"><div class="corps"><b>${i ? "✅" : "👑"} ${p(f.pseudo)}</b><span>${new Date(f.quand).toLocaleDateString("fr-FR")}</span></div></a>`).join("") || "<p>Personne pour l'instant. À toi !</p>"}
+      <div class="puces">${avant ? `<a href="#level/${avant.id}">← #${avant.pos}</a>` : ""}${apres ? `<a href="#level/${apres.id}">#${apres.pos} →</a>` : ""}</div></div>`;
   },
   edit: id => {
     if (!admin()) return "<h2>Réservé aux admins</h2>";
@@ -38,7 +79,7 @@ const pages = {
     return `<form class="boite" data-f="niveau" data-id="${n.id || ""}"><h2>${n.id ? "Modifier" : "Nouveau level"}</h2>
       Nom<input name="nom" required value="${p(n.nom)}">Classement<input name="pos" type="number" min="1" required value="${n.pos}">
       Points<input name="points" type="number" min="0" required value="${n.points}">Description<textarea name="description">${p(n.description)}</textarea>
-      Lien vidéo<input name="video" value="${p(n.video)}">Image<input name="fichier" type="file" accept="image/*"><button>Enregistrer</button></form>`;
+      Lien vidéo (YouTube ou .mp4)<input name="video" value="${p(n.video)}">Image<input name="fichier" type="file" accept="image/*"><button>Enregistrer</button></form>`;
   },
   classement: (per = "tout") => {
     const jours = { jour: 1, semaine: 7, mois: 30 }[per];
@@ -61,8 +102,9 @@ function afficher() {
   const page = pages[nom] ? nom : "accueil";
   $("#page").innerHTML = pages[page](arg ? decodeURIComponent(arg) : undefined);
   $("#page").style.animation = "none"; $("#page").offsetWidth; $("#page").style.animation = "";
-  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("actif", a.hash === "#" + page));
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("actif", a.hash.split("/")[0] === "#" + page));
   $("#lienCompte").textContent = D.moi ? D.moi.pseudo : "Connexion";
+  colorer();
 }
 function tuto() {
   document.body.insertAdjacentHTML("beforeend", `<div id="tuto"><div class="boite"><h2>Bienvenue ! 🎉</h2><p>1. Ouvre « Levels » et choisis un level.</p><p>2. Clique sur « J'ai fini ce level ».</p><p>3. Un admin vérifie et répond Oui ou Non.</p><p>4. Si c'est Oui, tes points montent au classement.</p><button id="ferme">C'est parti</button></div></div>`);
@@ -87,7 +129,7 @@ addEventListener("submit", async e => {
     const action = e.submitter.value;
     token = await appel(action, { p: v.pseudo, m: v.mdp });
     localStorage.setItem("s_token", token);
-    await charger();
+    avantJSON = ""; await charger();
     if (action === "s_inscription") tuto();
   } else if (f.dataset.f === "texte") {
     await appel("s_texte", { t: token, c: f.dataset.cle, v: v.val });
@@ -95,7 +137,7 @@ addEventListener("submit", async e => {
   } else {
     const img = v.fichier.size ? await image(v.fichier) : null;
     await appel("s_niveau", { t: token, i: f.dataset.id ? +f.dataset.id : null, n: v.nom, pts: +v.points, rang: +v.pos, img, d: v.description, vid: v.video });
-    location.hash = "levels"; await charger();
+    avantJSON = ""; await charger(); location.hash = "levels";
   }
 });
 addEventListener("click", async e => {
@@ -111,4 +153,4 @@ addEventListener("click", async e => {
   await charger();
 });
 charger();
-setInterval(() => { if (!document.activeElement.matches("input,textarea") && !/#edit|#infos/.test(location.hash) && !$("#tuto")) charger(); }, 30000);
+setInterval(() => { if (!document.activeElement.matches("input,textarea") && !/#edit|#infos/.test(location.hash) && !$("#tuto") && !$("iframe,video")) charger(); }, 30000);
