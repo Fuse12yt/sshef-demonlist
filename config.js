@@ -1,3 +1,2 @@
-// Mets tes 2 infos Supabase entre les guillemets
-const SUPA_URL = "A_REMPLACER";
-const SUPA_KEY = "A_REMPLACER";
+const SUPA_URL = "https://pktlaxkfsfhdyakzaivi.supabase.co";
+const SUPA_KEY = "sb_publishable_yAWLl_noCYAU-FUXAps1TA_jOeg9rYk";
