@@ -72,3 +72,10 @@ summary{cursor:pointer}details form{width:100%}
 #grille{width:auto;border:0;border-radius:0;display:block;max-width:none}
 .puces button.on{background:#fff;color:#000}
 .d0{border-color:#3ecf6e}.d1{border-color:#38d9ff}.d2{border-color:#ffc94a}.d3{border-color:#ff7a30}.d4{border-color:#ff3b6b;box-shadow:0 0 18px #ff3b6b66}
+.visage{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;font-size:30px;vertical-align:middle;animation:rebond 2s ease-in-out infinite}
+.v0{background:#1fbf5b}.v1{background:#e8cf1d}.v2{background:#ff9220}.v3{background:#e8333f}.v4{background:#8b22d6;box-shadow:0 0 20px #ff2d55}
+a.carte{perspective:600px}a.carte:hover{transform:translateY(-8px) rotateX(7deg) scale(1.03)}
+a.carte::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,#ffffff30 50%,transparent 60%);transform:translateX(-120%);transition:transform .7s;pointer-events:none;z-index:1}
+a.carte:hover::before{transform:translateX(120%)}
+button:active,.btn:active{transform:scale(.93)}
+@keyframes rebond{50%{transform:translateY(-5px) rotate(8deg)}}

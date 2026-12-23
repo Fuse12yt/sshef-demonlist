@@ -27,24 +27,29 @@ function pas(s, appui, L, v) {
   }
   for (let i = Math.floor(s.x / 40); i <= Math.floor((s.x + t) / 40); i++)
     for (let k = 0; k < 8; k++) {
-      const c = L[7 - k][i], gx = i * 40, gy = k * 40;
-      if (!c || s.x + t <= gx || s.x >= gx + 40 || s.y + t <= gy || s.y >= gy + 40) continue;
-      if (c === "#") {
+      const c = L[7 - k][i], gx = i * 40, gy = k * 40, hb = c === "_" ? 20 : 40;
+      if (!c || s.x + t <= gx || s.x >= gx + 40 || s.y + t <= gy || s.y >= gy + (c === "_" ? 20 : 40)) continue;
+      if (c === "#" || c === "_") {
         if (s.m === "W") return false;
-        if (ay >= gy + 39 && (s.m !== "C" || s.g > 0)) { s.y = gy + 40; s.vy = 0; s.sol = s.g > 0; }
+        if (ay >= gy + hb - 1 && (s.m !== "C" || s.g > 0)) { s.y = gy + hb; s.vy = 0; s.sol = s.g > 0; }
         else if (ay + t <= gy + 1 && (s.m !== "C" || s.g < 0)) { s.y = gy - t; s.vy = 0; s.sol = s.g < 0; }
         else return false;
       }
       if ((c === "^" || c === "v") && s.x + t - 4 > gx + 14 && s.x + 4 < gx + 26 &&
           s.y < gy + (c === "^" ? 26 : 40) && s.y + t > gy + (c === "^" ? 0 : 14)) return false;
+      if (c === "o" && Math.hypot(s.x + t / 2 - gx - 20, s.y + t / 2 - gy - 20) < 13 + t / 3) return false;
+      if ((c === "O" || c === "P") && clic) s.vy = (c === "O" ? 720 : 520) * s.g;
       if (c === "T" && s.y < gy + 12) { s.vy = 940 * s.g; }
     }
   return true;
 }
-const COUL = { "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
+const COUL = { _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
 function tuile(x, c, px, py, n) {
   if (c === ".") return;
   x.fillStyle = COUL[c];
+  if (c === "_") { x.fillStyle = "#10142a"; x.fillRect(px, py + n / 2, n, n / 2); x.strokeStyle = COUL[c]; x.lineWidth = 2; x.strokeRect(px + 1, py + n / 2 + 1, n - 2, n / 2 - 2); return; }
+  if (c === "o") { x.save(); x.translate(px + n / 2, py + n / 2); x.rotate(Date.now() / 150); x.beginPath(); for (let a = 0; a < 16; a++) x.lineTo(Math.cos(a * .393) * n * (a % 2 ? .32 : .5), Math.sin(a * .393) * n * (a % 2 ? .32 : .5)); x.fill(); x.restore(); return; }
+  if (c === "O" || c === "P") { x.save(); x.shadowColor = COUL[c]; x.shadowBlur = 15; x.beginPath(); x.arc(px + n / 2, py + n / 2, n * .25, 0, 7); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.arc(px + n / 2, py + n / 2, n * (.34 + Math.sin(Date.now() / 120) * .05), 0, 7); x.stroke(); x.restore(); return; }
   if (c === "#") { x.fillStyle = "#10142a"; x.fillRect(px, py, n, n); x.strokeStyle = COUL[c]; x.lineWidth = 2; x.strokeRect(px + 1, py + 1, n - 2, n - 2); }
   else if (c === "^" || c === "v") { const b = c === "^" ? py + n : py; x.beginPath(); x.moveTo(px, b); x.lineTo(px + n / 2, c === "^" ? py : py + n); x.lineTo(px + n, b); x.fill(); }
   else if (c === "T") x.fillRect(px + 3, py + n * .8, n - 6, n * .2);
@@ -52,8 +57,13 @@ function tuile(x, c, px, py, n) {
 }
 function jouer(c, niv, fini) {
   const x = c.getContext("2d"), L = niv.plan.split("|"), long = L[0].length * 40;
-  let s, essais = 0, appui = false, gagne = false, t = 0, reste = 0, trace = [];
-  const depart = () => { s = debut(); trace = []; essais++; };
+  let s, essais = 0, appui = false, gagne = false, t = 0, reste = 0, trace = [], bouts = [], mort = 0, secousse = 0;
+  const depart = () => {
+    s = debut(); trace = []; essais++;
+    for (let i = 0; i < (niv.depart || 0); i++) for (const r of L) { const k = r[i]; if (MODES[k]) s.m = k; if (k === "G") s.g = -s.g; if (k === "F") s.f = 1.3; if (k === "N") s.f = 1; }
+    s.x = (niv.depart || 0) * 40; s.col = (niv.depart || 0) - 1;
+  };
+  const eclat = (px, py, n, c, f) => { for (let i = 0; i < n; i++) bouts.push({ x: px, y: py, a: (Math.random() - .5) * f, b: (Math.random() - .7) * f, v: 1, c }); };
   const ev = o => e => { if (e.type.startsWith("key")) { if (e.code !== "Space" && e.code !== "ArrowUp") return; e.preventDefault(); } appui = o; };
   const bas = ev(true), haut = ev(false), liste = [["pointerup", haut], ["pointercancel", haut], ["keydown", bas], ["keyup", haut]];
   c.onpointerdown = bas; liste.forEach(a => addEventListener(...a)); depart();
@@ -62,23 +72,30 @@ function jouer(c, niv, fini) {
     reste += Math.min((now - (t || now)) / 1000, .05); t = now;
     while (reste >= 1 / 120 && !gagne) {
       reste -= 1 / 120;
-      if (!pas(s, appui, L, niv.vitesse)) depart();
+      if (mort > 0) { if (--mort === 0) depart(); continue; }
+      const sol = s.sol;
+      if (!pas(s, appui, L, niv.vitesse)) { mort = 60; secousse = 14; eclat(s.x, HAUT - s.y - 15, 45, COUL[s.m], 9); }
+      else if (sol !== s.sol) eclat(s.x, HAUT - s.y - (s.g > 0 ? 0 : 30), 6, "#fff", 3);
       if (s.x > long) { gagne = true; fini(essais); }
     }
     const h = (s.x / 14 + niv.vitesse) % 360, cam = s.x - 200, taille = s.m === "W" ? 16 : 30;
     const fond = x.createLinearGradient(0, 0, 0, HAUT); fond.addColorStop(0, `hsl(${h},70%,12%)`); fond.addColorStop(1, `hsl(${h},70%,32%)`);
-    x.fillStyle = fond; x.fillRect(0, 0, 800, HAUT);
+    x.save(); if (secousse > .5) { x.translate((Math.random() - .5) * secousse, (Math.random() - .5) * secousse); secousse *= .88; }
+    x.fillStyle = fond; x.fillRect(-20, -20, 840, HAUT + 40);
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${.15 + (i % 4) * .12})`; x.fillRect((i * 97 - s.x * (.05 + (i % 4) * .04) % 800 + 800) % 800, (i * 53) % HAUT, 2 + i % 3, 2 + i % 3); }
     x.fillStyle = "#ffffff10"; for (let i = 0; i < 8; i++) x.fillRect(i * 130 - (s.x / 5) % 130, 60 + (i % 3) * 40, 70, 70);
     for (let i = Math.max(0, Math.floor(cam / 40)); i < (cam + 840) / 40 && i < L[0].length; i++)
       L.forEach((r, k) => tuile(x, r[i], i * 40 - cam, k * 40, 40));
     const px = 200 + taille / 2, py = HAUT - s.y - taille / 2;
     trace.push([s.x, py]); if (trace.length > 30) trace.shift();
     x.strokeStyle = COUL[s.m]; x.lineWidth = s.m === "W" ? 5 : 3; x.beginPath(); trace.forEach(([a, b]) => x.lineTo(a - cam + taille / 2, b)); x.stroke();
-    x.save(); x.translate(px, py); x.fillStyle = COUL[s.m]; x.shadowColor = x.fillStyle; x.shadowBlur = 18; x.beginPath();
+    bouts = bouts.filter(b => (b.v -= .025) > 0);
+    bouts.forEach(b => { b.x += b.a; b.y += b.b; b.b += .18; x.globalAlpha = b.v; x.fillStyle = b.c; x.fillRect(b.x - cam, b.y, 6, 6); }); x.globalAlpha = 1;
+    x.save(); x.translate(px, py); if (mort) x.scale(0, 0); x.fillStyle = COUL[s.m]; x.shadowColor = x.fillStyle; x.shadowBlur = 18; x.beginPath();
     if (s.m === "B") { x.rotate(s.x / 18); x.arc(0, 0, 15, 0, 7); }
     else if (s.m === "C") { x.rotate(s.sol ? 0 : s.x / 50); x.rect(-15, -15, 30, 30); }
     else { x.rotate(-Math.atan2(s.vy, niv.vitesse)); x.moveTo(18, 0); x.lineTo(-15, -12); x.lineTo(-8, 0); x.lineTo(-15, 12); }
-    x.fill(); x.fillStyle = "#000"; x.fillRect(-5, -5, 10, 10); x.restore();
+    x.fill(); x.fillStyle = "#000"; x.fillRect(-5, -5, 10, 10); x.restore(); x.restore();
     x.fillStyle = "#ffffff30"; x.fillRect(250, 8, 300, 8); x.fillStyle = "#3ecf6e"; x.fillRect(250, 8, 300 * Math.min(1, s.x / long), 8);
     x.fillStyle = "#fff"; x.font = "bold 18px sans-serif"; x.fillText(`Essai ${essais} • ${MODES[s.m]}`, 12, 22);
     if (gagne) { x.font = "bold 52px sans-serif"; x.fillText("RÉUSSI ! ⭐", 260, 170); }
