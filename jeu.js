@@ -2,12 +2,13 @@
 const HAUT = 320, MODES = { C: "Cube", S: "Ship", B: "Ball", W: "Wave" };
 const debut = () => ({ x: 0, y: 0, vy: 0, g: 1, m: "C", sol: true, f: 1, avant: false, col: -1 });
 function pas(s, appui, L, v) {
-  const dt = 1 / 120, t = s.m === "W" ? 16 : 30, ay = s.y, clic = appui && !s.avant;
+  const dt = 1 / 120, t = (s.m === "W" ? 16 : 30) * (s.mini ? .6 : 1), ay = s.y, clic = appui && !s.avant;
   s.avant = appui;
+  if (s.pris) s.pris--;
   if (s.m === "W") s.vy = (appui ? 1 : -1) * s.g * v * s.f;
   else if (s.m === "S") s.vy = Math.max(-330, Math.min(330, s.vy + (appui ? 1 : -1) * s.g * 1100 * dt));
   else {
-    if (s.sol && s.m === "C" && appui) s.vy = 720 * s.g;
+    if (s.sol && s.m === "C" && appui) s.vy = (s.mini ? 560 : 720) * s.g;
     if (s.sol && s.m === "B" && clic) { s.g = -s.g; s.vy = -200 * s.g; }
     s.vy -= 2600 * s.g * dt;
   }
@@ -23,6 +24,11 @@ function pas(s, appui, L, v) {
       if (c === "G") s.g = -s.g;
       if (c === "F") s.f = 1.3;
       if (c === "N") s.f = 1;
+      if (c === "L") s.f = .8;
+      if (c === "H") s.f = 1.6;
+      if (c === "m") s.mini = true;
+      if (c === "n") s.mini = false;
+      if (FONDS[c] !== undefined) s.teinte = FONDS[c];
     }
   }
   for (let i = Math.floor(s.x / 40); i <= Math.floor((s.x + t) / 40); i++)
@@ -39,14 +45,21 @@ function pas(s, appui, L, v) {
           s.y < gy + (c === "^" ? 26 : 40) && s.y + t > gy + (c === "^" ? 0 : 14)) return false;
       if (c === "o" && Math.hypot(s.x + t / 2 - gx - 20, s.y + t / 2 - gy - 20) < 13 + t / 3) return false;
       if ((c === "O" || c === "P") && clic) s.vy = (c === "O" ? 720 : 520) * s.g;
+      if ((c === "U" && clic) || (c === "J" && !s.pris)) { s.g = -s.g; s.vy = -250 * s.g; }
+      if (c === "J") s.pris = 3;
+      if (c === "Q" && s.y < gy + 12) s.vy = 1150 * s.g;
       if (c === "T" && s.y < gy + 12) { s.vy = 940 * s.g; }
     }
   return true;
 }
-const COUL = { _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
+const FONDS = { R: 0, V: 130, Y: 50 };
+const COUL = { U: "#3b9dff", J: "#3b9dff", Q: "#ff3b3b", m: "#ff7ad9", n: "#3ecf6e", L: "#ffb347", H: "#b04bff", R: "#e8333f", V: "#1fbf5b", Y: "#e8cf1d", "*": "#9be7ff", _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
 function tuile(x, c, px, py, n) {
   if (c === ".") return;
   x.fillStyle = COUL[c];
+  if (c === "*") { x.globalAlpha = .7; x.beginPath(); x.moveTo(px + n / 2, py + n * .15); x.lineTo(px + n * .75, py + n / 2); x.lineTo(px + n / 2, py + n * .85); x.lineTo(px + n * .25, py + n / 2); x.fill(); x.globalAlpha = 1; return; }
+  if (c === "U") { x.beginPath(); x.arc(px + n / 2, py + n / 2, n * .3, 0, 7); x.fill(); return; }
+  if (c === "J" || c === "Q") { x.fillRect(px + 3, py + n * .8, n - 6, n * .2); return; }
   if (c === "_") { x.fillStyle = "#10142a"; x.fillRect(px, py + n / 2, n, n / 2); x.strokeStyle = COUL[c]; x.lineWidth = 2; x.strokeRect(px + 1, py + n / 2 + 1, n - 2, n / 2 - 2); return; }
   if (c === "o") { x.save(); x.translate(px + n / 2, py + n / 2); x.rotate(Date.now() / 150); x.beginPath(); for (let a = 0; a < 16; a++) x.lineTo(Math.cos(a * .393) * n * (a % 2 ? .32 : .5), Math.sin(a * .393) * n * (a % 2 ? .32 : .5)); x.fill(); x.restore(); return; }
   if (c === "O" || c === "P") { x.save(); x.shadowColor = COUL[c]; x.shadowBlur = 15; x.beginPath(); x.arc(px + n / 2, py + n / 2, n * .25, 0, 7); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 2; x.beginPath(); x.arc(px + n / 2, py + n / 2, n * (.34 + Math.sin(Date.now() / 120) * .05), 0, 7); x.stroke(); x.restore(); return; }
@@ -56,29 +69,36 @@ function tuile(x, c, px, py, n) {
   else { x.globalAlpha = .75; x.beginPath(); x.ellipse(px + n / 2, py + n / 2, n * .4, n, 0, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = "#000"; x.font = `bold ${n / 2}px sans-serif`; x.fillText(c, px + n / 3, py + n * .68); }
 }
 function jouer(c, niv, fini) {
-  const x = c.getContext("2d"), L = niv.plan.split("|"), long = L[0].length * 40;
+  const x = c.getContext("2d"), [dessin, piste] = niv.plan.split("@"), L = dessin.split("|"), long = L[0].length * 40;
   let s, essais = 0, appui = false, gagne = false, t = 0, reste = 0, trace = [], bouts = [], mort = 0, secousse = 0;
+  let points = [], chrono = 0, stop = null;
   const depart = () => {
-    s = debut(); trace = []; essais++;
+    essais++; trace = [];
+    if (niv.practice && points.length) { s = { ...points[points.length - 1] }; return; }
+    stop?.(); stop = musique(+piste || 0);
+    s = debut();
     for (let i = 0; i < (niv.depart || 0); i++) for (const r of L) { const k = r[i]; if (MODES[k]) s.m = k; if (k === "G") s.g = -s.g; if (k === "F") s.f = 1.3; if (k === "N") s.f = 1; }
     s.x = (niv.depart || 0) * 40; s.col = (niv.depart || 0) - 1;
   };
   const eclat = (px, py, n, c, f) => { for (let i = 0; i < n; i++) bouts.push({ x: px, y: py, a: (Math.random() - .5) * f, b: (Math.random() - .7) * f, v: 1, c }); };
-  const ev = o => e => { if (e.type.startsWith("key")) { if (e.code !== "Space" && e.code !== "ArrowUp") return; e.preventDefault(); } appui = o; };
+  const poser = () => { if (niv.practice && !mort) points.push({ ...s }); };
+  const ev = o => e => { if (o && e.code === "KeyZ") return poser(); if (o && e.code === "KeyX") return points.pop(); if (e.type.startsWith("key")) { if (e.code !== "Space" && e.code !== "ArrowUp") return; e.preventDefault(); } appui = o; };
   const bas = ev(true), haut = ev(false), liste = [["pointerup", haut], ["pointercancel", haut], ["keydown", bas], ["keyup", haut]];
-  c.onpointerdown = bas; liste.forEach(a => addEventListener(...a)); depart();
+  c.poser = poser; c.oter = () => points.pop(); c.onpointerdown = bas; liste.forEach(a => addEventListener(...a)); depart();
   function image(now) {
+    if (!c.isConnected) stop?.();
     if (!c.isConnected) return liste.forEach(a => removeEventListener(...a));
     reste += Math.min((now - (t || now)) / 1000, .05); t = now;
     while (reste >= 1 / 120 && !gagne) {
       reste -= 1 / 120;
       if (mort > 0) { if (--mort === 0) depart(); continue; }
       const sol = s.sol;
+      if (niv.practice && ++chrono > 240 && (s.sol || "SW".includes(s.m))) { poser(); chrono = 0; }
       if (!pas(s, appui, L, niv.vitesse)) { mort = 60; secousse = 14; eclat(s.x, HAUT - s.y - 15, 45, COUL[s.m], 9); }
       else if (sol !== s.sol) eclat(s.x, HAUT - s.y - (s.g > 0 ? 0 : 30), 6, "#fff", 3);
-      if (s.x > long) { gagne = true; fini(essais); }
+      if (s.x > long) { gagne = true; stop?.(); if (!niv.practice) fini(essais); }
     }
-    const h = (s.x / 14 + niv.vitesse) % 360, cam = s.x - 200, taille = s.m === "W" ? 16 : 30;
+    const h = s.teinte ?? (s.x / 14 + niv.vitesse) % 360, cam = s.x - 200, taille = (s.m === "W" ? 16 : 30) * (s.mini ? .6 : 1);
     const fond = x.createLinearGradient(0, 0, 0, HAUT); fond.addColorStop(0, `hsl(${h},70%,12%)`); fond.addColorStop(1, `hsl(${h},70%,32%)`);
     x.save(); if (secousse > .5) { x.translate((Math.random() - .5) * secousse, (Math.random() - .5) * secousse); secousse *= .88; }
     x.fillStyle = fond; x.fillRect(-20, -20, 840, HAUT + 40);
@@ -91,15 +111,43 @@ function jouer(c, niv, fini) {
     x.strokeStyle = COUL[s.m]; x.lineWidth = s.m === "W" ? 5 : 3; x.beginPath(); trace.forEach(([a, b]) => x.lineTo(a - cam + taille / 2, b)); x.stroke();
     bouts = bouts.filter(b => (b.v -= .025) > 0);
     bouts.forEach(b => { b.x += b.a; b.y += b.b; b.b += .18; x.globalAlpha = b.v; x.fillStyle = b.c; x.fillRect(b.x - cam, b.y, 6, 6); }); x.globalAlpha = 1;
-    x.save(); x.translate(px, py); if (mort) x.scale(0, 0); x.fillStyle = COUL[s.m]; x.shadowColor = x.fillStyle; x.shadowBlur = 18; x.beginPath();
+    points.forEach(q => { x.fillStyle = "#3ecf6e"; x.save(); x.translate(q.x - cam + 15, HAUT - q.y - 15); x.rotate(.785); x.fillRect(-7, -7, 14, 14); x.restore(); });
+    x.save(); x.translate(px, py); if (mort) x.scale(0, 0); else if (s.mini) x.scale(.6, .6); x.fillStyle = COUL[s.m]; x.shadowColor = x.fillStyle; x.shadowBlur = 18; x.beginPath();
     if (s.m === "B") { x.rotate(s.x / 18); x.arc(0, 0, 15, 0, 7); }
     else if (s.m === "C") { x.rotate(s.sol ? 0 : s.x / 50); x.rect(-15, -15, 30, 30); }
     else { x.rotate(-Math.atan2(s.vy, niv.vitesse)); x.moveTo(18, 0); x.lineTo(-15, -12); x.lineTo(-8, 0); x.lineTo(-15, 12); }
     x.fill(); x.fillStyle = "#000"; x.fillRect(-5, -5, 10, 10); x.restore(); x.restore();
     x.fillStyle = "#ffffff30"; x.fillRect(250, 8, 300, 8); x.fillStyle = "#3ecf6e"; x.fillRect(250, 8, 300 * Math.min(1, s.x / long), 8);
-    x.fillStyle = "#fff"; x.font = "bold 18px sans-serif"; x.fillText(`Essai ${essais} • ${MODES[s.m]}`, 12, 22);
+    x.fillStyle = "#fff"; x.font = "bold 18px sans-serif"; x.fillText(`Essai ${essais} • ${MODES[s.m]}${niv.practice ? " • PRACTICE" : ""}`, 12, 22);
     if (gagne) { x.font = "bold 52px sans-serif"; x.fillText("RÉUSSI ! ⭐", 260, 170); }
     requestAnimationFrame(image);
   }
   requestAnimationFrame(image);
+}
+
+// Musiques originales fabriquées par le navigateur
+const PISTES = [["Néon", 128, [0, 3, 7, 10, 12, 10, 7, 3]], ["Vague", 140, [0, 7, 12, 7, 3, 10, 15, 10]], ["Démon", 160, [0, 1, 0, 6, 7, 6, 1, 0]], ["Ciel", 112, [0, 4, 7, 11, 12, 11, 7, 4]]];
+let audio;
+function musique(i) {
+  if (localStorage.getItem("muet")) return () => {};
+  audio ||= new AudioContext(); audio.resume();
+  const [, bpm, notes] = PISTES[i] || PISTES[0], pas16 = 15 / bpm, sortie = audio.createGain();
+  sortie.gain.value = .25; sortie.connect(audio.destination);
+  let k = 0, quand = audio.currentTime + .05;
+  const son = (f, d, type, vol, fin = f) => {
+    const o = audio.createOscillator(), g = audio.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f, quand); o.frequency.exponentialRampToValueAtTime(fin, quand + d);
+    g.gain.setValueAtTime(vol, quand); g.gain.exponentialRampToValueAtTime(.001, quand + d);
+    o.connect(g); g.connect(sortie); o.start(quand); o.stop(quand + d);
+  };
+  const id = setInterval(() => {
+    while (quand < audio.currentTime + .2) {
+      const n = notes[(k >> 1) % 8] + [0, 0, -4, -2][(k >> 5) % 4];
+      if (k % 4 === 0) son(150, .15, "sine", 1, 40);
+      if (k % 4 === 2) { son(55 * 2 ** (n / 12) * 2, pas16 * 2, "sawtooth", .25); son(8000, .03, "square", .08); }
+      if (k % 2 === 0) son(440 * 2 ** (n / 12), pas16 * 1.6, "square", .14);
+      k++; quand += pas16;
+    }
+  }, 50);
+  return () => { clearInterval(id); sortie.disconnect(); };
 }
