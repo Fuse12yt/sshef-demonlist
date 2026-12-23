@@ -1,55 +1,87 @@
-// Mini-jeu : . vide   ^ pic   # bloc   T tremplin
-function pas(s, appui, plan, v) {
-  const dt = 1 / 120;
-  if (appui && s.sol) { s.vy = 720; s.sol = false; }
-  const avant = s.y;
-  s.vy -= 2600 * dt; s.y += s.vy * dt; s.x += v * dt; s.sol = false;
-  if (s.y <= 0) { s.y = 0; s.vy = 0; s.sol = true; }
-  for (let i = Math.floor(s.x / 40); i <= Math.floor((s.x + 39) / 40); i++) {
-    const c = plan[i], g = i * 40;
-    if (c === "^" && s.x + 34 > g + 13 && s.x + 6 < g + 27 && s.y < 28) return false;
-    if (c === "T" && s.y < 10) { s.vy = 940; s.sol = false; }
-    if (c === "#" && s.y < 40 && s.x + 40 > g && s.x < g + 40) {
-      if (avant >= 39) { s.y = 40; s.vy = 0; s.sol = true; } else return false;
+// . vide  # bloc  ^ v pics  T tremplin  C S B W portails de mode  G gravité  F rapide  N normal
+const HAUT = 320, MODES = { C: "Cube", S: "Ship", B: "Ball", W: "Wave" };
+const debut = () => ({ x: 0, y: 0, vy: 0, g: 1, m: "C", sol: true, f: 1, avant: false, col: -1 });
+function pas(s, appui, L, v) {
+  const dt = 1 / 120, t = s.m === "W" ? 16 : 30, ay = s.y, clic = appui && !s.avant;
+  s.avant = appui;
+  if (s.m === "W") s.vy = (appui ? 1 : -1) * s.g * v * s.f;
+  else if (s.m === "S") s.vy = Math.max(-330, Math.min(330, s.vy + (appui ? 1 : -1) * s.g * 1100 * dt));
+  else {
+    if (s.sol && s.m === "C" && appui) s.vy = 720 * s.g;
+    if (s.sol && s.m === "B" && clic) { s.g = -s.g; s.vy = -200 * s.g; }
+    s.vy -= 2600 * s.g * dt;
+  }
+  s.y += s.vy * dt; s.x += v * s.f * dt; s.sol = false;
+  if (s.y <= 0) { s.y = 0; s.vy = 0; s.sol = s.g > 0; }
+  if (s.y >= HAUT - t) { s.y = HAUT - t; s.vy = 0; s.sol = s.g < 0; }
+  const col = Math.floor((s.x + t / 2) / 40);
+  if (col !== s.col) {
+    s.col = col;
+    for (const r of L) {
+      const c = r[col];
+      if (MODES[c]) { s.m = c; s.vy *= .4; }
+      if (c === "G") s.g = -s.g;
+      if (c === "F") s.f = 1.3;
+      if (c === "N") s.f = 1;
     }
   }
+  for (let i = Math.floor(s.x / 40); i <= Math.floor((s.x + t) / 40); i++)
+    for (let k = 0; k < 8; k++) {
+      const c = L[7 - k][i], gx = i * 40, gy = k * 40;
+      if (!c || s.x + t <= gx || s.x >= gx + 40 || s.y + t <= gy || s.y >= gy + 40) continue;
+      if (c === "#") {
+        if (s.m === "W") return false;
+        if (ay >= gy + 39 && (s.m !== "C" || s.g > 0)) { s.y = gy + 40; s.vy = 0; s.sol = s.g > 0; }
+        else if (ay + t <= gy + 1 && (s.m !== "C" || s.g < 0)) { s.y = gy - t; s.vy = 0; s.sol = s.g < 0; }
+        else return false;
+      }
+      if ((c === "^" || c === "v") && s.x + t - 4 > gx + 14 && s.x + 4 < gx + 26 &&
+          s.y < gy + (c === "^" ? 26 : 40) && s.y + t > gy + (c === "^" ? 0 : 14)) return false;
+      if (c === "T" && s.y < gy + 12) { s.vy = 940 * s.g; }
+    }
   return true;
 }
+const COUL = { "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
+function tuile(x, c, px, py, n) {
+  if (c === ".") return;
+  x.fillStyle = COUL[c];
+  if (c === "#") { x.fillStyle = "#10142a"; x.fillRect(px, py, n, n); x.strokeStyle = COUL[c]; x.lineWidth = 2; x.strokeRect(px + 1, py + 1, n - 2, n - 2); }
+  else if (c === "^" || c === "v") { const b = c === "^" ? py + n : py; x.beginPath(); x.moveTo(px, b); x.lineTo(px + n / 2, c === "^" ? py : py + n); x.lineTo(px + n, b); x.fill(); }
+  else if (c === "T") x.fillRect(px + 3, py + n * .8, n - 6, n * .2);
+  else { x.globalAlpha = .75; x.beginPath(); x.ellipse(px + n / 2, py + n / 2, n * .4, n, 0, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = "#000"; x.font = `bold ${n / 2}px sans-serif`; x.fillText(c, px + n / 3, py + n * .68); }
+}
 function jouer(c, niv, fini) {
-  const x = c.getContext("2d"), plan = niv.plan, v = niv.vitesse;
-  let s, essais = 0, appui = false, gagne = false, t = 0, reste = 0;
-  const depart = () => { s = { x: 0, y: 0, vy: 0, sol: true }; essais++; };
-  const touche = o => e => { if (e.type.startsWith("key") && e.code !== "Space" && e.code !== "ArrowUp") return; if (o) e.preventDefault(); appui = o; };
-  const bas = touche(true), haut = touche(false);
-  c.onpointerdown = bas; addEventListener("pointerup", haut); addEventListener("keydown", bas); addEventListener("keyup", haut);
-  depart();
+  const x = c.getContext("2d"), L = niv.plan.split("|"), long = L[0].length * 40;
+  let s, essais = 0, appui = false, gagne = false, t = 0, reste = 0, trace = [];
+  const depart = () => { s = debut(); trace = []; essais++; };
+  const ev = o => e => { if (e.type.startsWith("key")) { if (e.code !== "Space" && e.code !== "ArrowUp") return; e.preventDefault(); } appui = o; };
+  const bas = ev(true), haut = ev(false), liste = [["pointerup", haut], ["pointercancel", haut], ["keydown", bas], ["keyup", haut]];
+  c.onpointerdown = bas; liste.forEach(a => addEventListener(...a)); depart();
   function image(now) {
-    if (!c.isConnected) { removeEventListener("pointerup", haut); removeEventListener("keydown", bas); removeEventListener("keyup", haut); return; }
+    if (!c.isConnected) return liste.forEach(a => removeEventListener(...a));
     reste += Math.min((now - (t || now)) / 1000, .05); t = now;
     while (reste >= 1 / 120 && !gagne) {
       reste -= 1 / 120;
-      if (!pas(s, appui, plan, v)) depart();
-      if (s.x > plan.length * 40) { gagne = true; fini(essais); }
+      if (!pas(s, appui, L, niv.vitesse)) depart();
+      if (s.x > long) { gagne = true; fini(essais); }
     }
-    const h = (s.x / 12) % 360;
-    x.fillStyle = `hsl(${h},60%,18%)`; x.fillRect(0, 0, 800, 300);
-    x.fillStyle = `hsl(${h},60%,26%)`;
-    for (let i = 0; i < 9; i++) x.fillRect(i * 120 - (s.x / 4) % 120, 60, 70, 190);
-    x.fillStyle = "#fff"; x.fillRect(0, 250, 800, 2);
-    for (let i = 0; i < plan.length; i++) {
-      const g = i * 40 - s.x + 160;
-      if (g < -40 || g > 800) continue;
-      x.fillStyle = "#fff";
-      if (plan[i] === "^") { x.beginPath(); x.moveTo(g, 250); x.lineTo(g + 20, 212); x.lineTo(g + 40, 250); x.fill(); }
-      if (plan[i] === "#") { x.fillStyle = "#38d9ff"; x.fillRect(g, 210, 39, 40); }
-      if (plan[i] === "T") { x.fillStyle = "#ffc94a"; x.fillRect(g + 4, 242, 32, 8); }
-    }
-    x.save(); x.translate(180, 230 - s.y); x.rotate(s.sol ? 0 : s.x / 55);
-    x.shadowColor = "#ffc94a"; x.shadowBlur = 20; x.fillStyle = "#ffc94a"; x.fillRect(-20, -20, 40, 40);
-    x.fillStyle = "#080a14"; x.fillRect(-9, -9, 18, 18); x.restore();
-    x.fillStyle = "#fff"; x.font = "20px sans-serif";
-    x.fillText(`Essai ${essais}   ${Math.min(100, Math.floor(s.x / plan.length / .4))} %`, 16, 30);
-    if (gagne) { x.font = "48px sans-serif"; x.fillText("RÉUSSI ! 🎉", 270, 150); }
+    const h = (s.x / 14 + niv.vitesse) % 360, cam = s.x - 200, taille = s.m === "W" ? 16 : 30;
+    const fond = x.createLinearGradient(0, 0, 0, HAUT); fond.addColorStop(0, `hsl(${h},70%,12%)`); fond.addColorStop(1, `hsl(${h},70%,32%)`);
+    x.fillStyle = fond; x.fillRect(0, 0, 800, HAUT);
+    x.fillStyle = "#ffffff10"; for (let i = 0; i < 8; i++) x.fillRect(i * 130 - (s.x / 5) % 130, 60 + (i % 3) * 40, 70, 70);
+    for (let i = Math.max(0, Math.floor(cam / 40)); i < (cam + 840) / 40 && i < L[0].length; i++)
+      L.forEach((r, k) => tuile(x, r[i], i * 40 - cam, k * 40, 40));
+    const px = 200 + taille / 2, py = HAUT - s.y - taille / 2;
+    trace.push([s.x, py]); if (trace.length > 30) trace.shift();
+    x.strokeStyle = COUL[s.m]; x.lineWidth = s.m === "W" ? 5 : 3; x.beginPath(); trace.forEach(([a, b]) => x.lineTo(a - cam + taille / 2, b)); x.stroke();
+    x.save(); x.translate(px, py); x.fillStyle = COUL[s.m]; x.shadowColor = x.fillStyle; x.shadowBlur = 18; x.beginPath();
+    if (s.m === "B") { x.rotate(s.x / 18); x.arc(0, 0, 15, 0, 7); }
+    else if (s.m === "C") { x.rotate(s.sol ? 0 : s.x / 50); x.rect(-15, -15, 30, 30); }
+    else { x.rotate(-Math.atan2(s.vy, niv.vitesse)); x.moveTo(18, 0); x.lineTo(-15, -12); x.lineTo(-8, 0); x.lineTo(-15, 12); }
+    x.fill(); x.fillStyle = "#000"; x.fillRect(-5, -5, 10, 10); x.restore();
+    x.fillStyle = "#ffffff30"; x.fillRect(250, 8, 300, 8); x.fillStyle = "#3ecf6e"; x.fillRect(250, 8, 300 * Math.min(1, s.x / long), 8);
+    x.fillStyle = "#fff"; x.font = "bold 18px sans-serif"; x.fillText(`Essai ${essais} • ${MODES[s.m]}`, 12, 22);
+    if (gagne) { x.font = "bold 52px sans-serif"; x.fillText("RÉUSSI ! ⭐", 260, 170); }
     requestAnimationFrame(image);
   }
   requestAnimationFrame(image);

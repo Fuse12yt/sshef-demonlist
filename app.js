@@ -153,4 +153,4 @@ addEventListener("click", async e => {
   await charger();
 });
 
-setInterval(() => { if (!document.activeElement.matches("input,textarea") && !/#edit|#infos/.test(location.hash) && !$("#tuto") && !$("iframe,video,canvas") && !/#joueurs|#jeu/.test(location.hash)) charger(); }, 30000);
+setInterval(() => { if (!document.activeElement.matches("input,textarea") && !/#edit|#infos/.test(location.hash) && !$("#tuto") && !$("iframe,video,canvas") && !/#joueurs|#jeu|#editeur/.test(location.hash)) charger(); }, 30000);
