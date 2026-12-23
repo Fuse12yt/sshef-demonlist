@@ -30,7 +30,7 @@ pages.jeu = id => {
 };
 // Éditeur
 let Ed = null;
-const CATS = { Blocs: { "#": "Bloc", _: "Demi-bloc" }, Dangers: { "^": "Pic", v: "Pic haut", o: "Scie" }, Orbes: { O: "Orbe jaune", P: "Orbe rose", U: "Orbe bleue", T: "Tremplin", Q: "Tremplin rouge", J: "Tremplin bleu" }, Portails: { C: "Cube", M: "Robot", E: "Swing", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider", G: "Gravité", F: "Rapide", N: "Normal", L: "Lent", H: "Très rapide", m: "Mini", n: "Taille normale" }, Décor: { "*": "Cristal", ...DECOS }, "Décor libre": {}, Couleurs: { R: "Rouge", V: "Vert", Y: "Jaune", I: "Bleu", X: "Violet", Z: "Rose" } };
+const CATS = { Blocs: { "#": "Bloc", _: "Demi-bloc" }, Dangers: { "^": "Pic", v: "Pic haut", o: "Scie" }, Orbes: { O: "Orbe jaune", P: "Orbe rose", U: "Orbe bleue", T: "Tremplin", Q: "Tremplin rouge", J: "Tremplin bleu" }, Portails: { C: "Cube", M: "Robot", E: "Swing", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider", G: "Gravité", F: "Rapide", N: "Normal", L: "Lent", H: "Très rapide", m: "Mini", n: "Taille normale" }, Décor: { "*": "Cristal", ...DECOS }, "Décor libre": {}, Pièces: { $: "Pièce" }, Couleurs: { R: "Rouge", V: "Vert", Y: "Jaune", I: "Bleu", X: "Violet", Z: "Rose" } };
 const copie = () => Ed.L.map(r => [...r]);
 pages.editeur = id => {
   if (!D.moi) return "<h2>Connecte-toi pour créer un level</h2>";

@@ -122,3 +122,58 @@ addEventListener("change", e => {
   localStorage.setItem("reglages", JSON.stringify(R)); theme();
 });
 theme();
+
+// NEW, pièces, amis
+var S = { pieces: [], amis: [], niveaux: {}, mini: {} };
+const plusAvant = chargerPlus;
+chargerPlus = async () => { await plusAvant(); const { data } = await sb.rpc("s_social", { t: token }); if (data) { S = data; badges(); } };
+const nbPieces = j => S.pieces.filter(x => x.pseudo === j).reduce((s, x) => s + x.n, 0);
+const amisDe = j => S.amis.filter(a => a.ok && (a.de === j || a.a === j)).map(a => a.de === j ? a.a : a.de);
+globalThis.gagnerPieces = async (id, n) => { if (D.moi && !D.moi.admin && n > 0) { await sb.rpc("s_piece", { t: token, m: id, c: n }); await chargerPlus(); } };
+
+function badges() {
+  document.querySelectorAll('#page a.carte[href^="#level/"], #page a.carte[href^="#jeu/"]').forEach(a => {
+    const [type, id] = a.hash.slice(1).split("/"), quand = (type === "level" ? S.niveaux : S.mini)[id];
+    const neuf = quand && Date.now() - new Date(quand) < 5 * 3600e3, b = a.querySelector(".new");
+    if (neuf && !b) a.insertAdjacentHTML("beforeend", '<i class="new">NEW</i>');
+    if (!neuf) b?.remove();
+  });
+}
+new MutationObserver(badges).observe($("#page"), { childList: true });
+setInterval(badges, 60000);
+
+const classementPieces = () => `<h2>🪙 Classement des pièces</h2>${D.joueurs.map(j => [j, nbPieces(j)]).sort((a, b) => b[1] - a[1]).map(([j, n], i) => `<a class="carte ligne" href="#joueur/${encodeURIComponent(j)}"><div class="corps"><b>#${i + 1} ${p(j)}</b><span class="pts">${n} 🪙</span></div></a>`).join("") || "<p>Aucun joueur.</p>"}`;
+const etoilesAvant = pages.etoiles;
+pages.etoiles = () => etoilesAvant() + classementPieces();
+const jeuAvant2 = pages.jeu;
+pages.jeu = id => jeuAvant2(id) + (!id ? classementPieces() : "");
+
+SUCCES.push(
+  ["🪙", "Première pièce", "Ramasser 1 pièce", j => nbPieces(j) >= 1],
+  ["💰", "Trésor", "Ramasser 30 pièces", j => nbPieces(j) >= 30],
+  ["🤝", "Sociable", "Avoir 1 ami", j => amisDe(j).length >= 1],
+  ["🎉", "La bande", "Avoir 4 amis", j => amisDe(j).length >= 4],
+  ["🛠️", "Créateur", "Avoir 1 level accepté", j => M.mini.some(m => m.auteur === j && m.statut === "ok")]);
+
+function boutonAmi(j) {
+  if (!D.moi || D.moi.admin || j === D.moi.pseudo || !D.joueurs.includes(j)) return "";
+  const a = S.amis.find(a => (a.de === D.moi.pseudo && a.a === j) || (a.a === D.moi.pseudo && a.de === j));
+  const b = (action, texte) => `<button data-ami="${action}" data-qui="${p(j)}">${texte}</button>`;
+  if (!a) return b("ajouter", "➕ Ajouter en ami");
+  if (a.ok) return b("retirer", "✖ Retirer des amis");
+  return a.de === D.moi.pseudo ? b("retirer", "⏳ Annuler la demande") : b("accepter", "✅ Accepter") + b("retirer", "Refuser");
+}
+const ligneAmi = j => `<div class="carte ligne"><div class="corps"><a href="#joueur/${encodeURIComponent(j)}"><b>${p(j)}</b><br><small>${total(finis(j))} pts • ${etoilesDe(j)} ⭐ • ${nbPieces(j)} 🪙</small></a><span>${boutonAmi(j)}</span></div></div>`;
+pages.amis = () => {
+  if (!D.moi || D.moi.admin) return "<h2>Connecte-toi avec un compte joueur</h2>";
+  const moi = D.moi.pseudo, recues = S.amis.filter(a => !a.ok && a.a === moi).map(a => a.de), amis = amisDe(moi);
+  return `${recues.length ? `<h2>📨 Demandes reçues</h2>${recues.map(ligneAmi).join("")}` : ""}<h2>👫 Mes amis (${amis.length})</h2>${amis.map(ligneAmi).join("") || "<p>Pas encore d'amis.</p>"}
+    <h2>🔎 Tous les joueurs</h2>${D.joueurs.filter(j => j !== moi && !amis.includes(j) && !recues.includes(j)).map(ligneAmi).join("") || "<p>Personne d'autre.</p>"}`;
+};
+const joueurAvant = pages.joueur;
+pages.joueur = j => `<div class="puces">${boutonAmi(j)}<a href="#amis">👫 Liste d'amis</a></div>` + joueurAvant(j);
+addEventListener("click", async e => {
+  const d = e.target.closest("button")?.dataset;
+  if (!d?.ami) return;
+  await appel("s_ami", { t: token, p: d.qui, action: d.ami }); await chargerPlus(); afficher();
+});

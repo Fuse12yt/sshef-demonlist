@@ -64,16 +64,18 @@ function pas(s, appui, L, v) {
       if ((c === "U" && clic) || (c === "J" && !s.pris)) { s.g = -s.g; s.vy = -250 * s.g; }
       if (c === "J") s.pris = 3;
       if (c === "Q" && s.y < gy + 12) s.vy = 1250 * s.g;
+      if (c === "$" && !(s.p || ";").includes(`;${i},${7 - k};`)) s.p = (s.p || ";") + `${i},${7 - k};`;
       if (c === "T" && s.y < gy + 12) { s.vy = 1000 * s.g; }
     }
   return true;
 }
 const FONDS = { R: 0, V: 130, Y: 50, I: 220, X: 275, Z: 320 };
 const DECOS = { c: "⛓️", l: "🏮", e: "⭐", h: "💜", k: "💀", a: "➡️", f: "🔥", z: "☁️", g: "❄️", t: "🎄" };
-const COUL = { M: "#d0d6e0", E: "#ffd23b", I: "#3b6bff", X: "#9b4bff", Z: "#ff4bbd", A: "#ffb347", D: "#b04bff", U: "#3b9dff", J: "#3b9dff", Q: "#ff3b3b", m: "#ff7ad9", n: "#3ecf6e", L: "#ffb347", H: "#b04bff", R: "#e8333f", V: "#1fbf5b", Y: "#e8cf1d", "*": "#9be7ff", _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
+const COUL = { $: "#ffd700", M: "#d0d6e0", E: "#ffd23b", I: "#3b6bff", X: "#9b4bff", Z: "#ff4bbd", A: "#ffb347", D: "#b04bff", U: "#3b9dff", J: "#3b9dff", Q: "#ff3b3b", m: "#ff7ad9", n: "#3ecf6e", L: "#ffb347", H: "#b04bff", R: "#e8333f", V: "#1fbf5b", Y: "#e8cf1d", "*": "#9be7ff", _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
 function tuile(x, c, px, py, n) {
   if (c === ".") return;
   x.fillStyle = COUL[c];
+  if (c === "$") { x.save(); x.shadowColor = "#ffd700"; x.shadowBlur = 14; x.beginPath(); x.ellipse(px + n / 2, py + n / 2, n * .33 * Math.max(.2, Math.abs(Math.cos(Date.now() / 250))), n * .33, 0, 0, 7); x.fill(); x.strokeStyle = "#fff"; x.lineWidth = 2; x.stroke(); x.restore(); return; }
   if (DECOS[c]) { x.font = `${n * .75}px sans-serif`; x.fillText(DECOS[c], px + n * .08, py + n * .78); return; }
   if (c === "*") { x.globalAlpha = .7; x.beginPath(); x.moveTo(px + n / 2, py + n * .15); x.lineTo(px + n * .75, py + n / 2); x.lineTo(px + n / 2, py + n * .85); x.lineTo(px + n * .25, py + n / 2); x.fill(); x.globalAlpha = 1; return; }
   if (c === "U") { x.beginPath(); x.arc(px + n / 2, py + n / 2, n * .3, 0, 7); x.fill(); return; }
@@ -117,7 +119,7 @@ function jouer(c, niv, fini) {
       if (niv.practice && globalThis.R?.auto !== false && ++chrono > 240 && (s.sol || "SW".includes(s.m))) { poser(); chrono = 0; }
       if (!pas(s, appui, L, niv.vitesse)) { note(); mort = 60; secousse = globalThis.R?.secousse === false ? 0 : 14; eclat(s.x, HAUT - s.y - 15, 45, COUL[s.m], 9); }
       else if (sol !== s.sol) eclat(s.x, HAUT - s.y - (s.g > 0 ? 0 : 30), 6, "#fff", 3);
-      if (s.x > long) { gagne = true; note(); stop?.(); globalThis.victoire?.(c, essais, niv); if (!niv.practice) fini(essais); }
+      if (s.x > long) { gagne = true; note(); stop?.(); globalThis.victoire?.(c, essais, niv); if (!niv.practice && niv.id) globalThis.gagnerPieces?.(niv.id, (s.p || ";").split(";").length - 2); if (!niv.practice) fini(essais); }
     }
     const h = s.teinte ?? (s.x / 14 + niv.vitesse) % 360, cam = s.x - 200, taille = (s.m === "W" ? 16 : 30) * (s.mini ? .6 : 1);
     const fond = x.createLinearGradient(0, 0, 0, HAUT); fond.addColorStop(0, `hsl(${h},70%,12%)`); fond.addColorStop(1, `hsl(${h},70%,32%)`);
@@ -127,7 +129,7 @@ function jouer(c, niv, fini) {
     x.fillStyle = "#ffffff10"; for (let i = 0; i < 8; i++) x.fillRect(i * 130 - (s.x / 5) % 130, 60 + (i % 3) * 40, 70, 70);
     dessinerDeco(x, deco, cam, 40);
     for (let i = Math.max(0, Math.floor(cam / 40)); i < (cam + 840) / 40 && i < L[0].length; i++)
-      L.forEach((r, k) => tuile(x, r[i], i * 40 - cam, k * 40, 40));
+      L.forEach((r, k) => { if (r[i] !== "$" || !(s.p || "").includes(`;${i},${k};`)) tuile(x, r[i], i * 40 - cam, k * 40, 40); });
     const px = 200 + taille / 2, py = HAUT - s.y - taille / 2;
     trace.push([s.x, py]); while (trace.length > (globalThis.R?.trainee ?? 30)) trace.shift();
     x.strokeStyle = COUL[s.m]; x.lineWidth = s.m === "W" ? 5 : 3; x.beginPath(); trace.forEach(([a, b]) => x.lineTo(a - cam + taille / 2, b)); x.stroke();
