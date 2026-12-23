@@ -1,5 +1,5 @@
 // . vide  # bloc  ^ v pics  T tremplin  C S B W portails de mode  G gravité  F rapide  N normal
-const HAUT = 320, MODES = { C: "Cube", S: "Ship", B: "Ball", W: "Wave" };
+const HAUT = 320, MODES = { C: "Cube", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider" };
 const debut = () => ({ x: 0, y: 0, vy: 0, g: 1, m: "C", sol: true, f: 1, avant: false, col: -1 });
 function pas(s, appui, L, v) {
   const dt = 1 / 120, t = (s.m === "W" ? 16 : 30) * (s.mini ? .6 : 1), ay = s.y, clic = appui && !s.avant;
@@ -7,6 +7,17 @@ function pas(s, appui, L, v) {
   if (s.pris) s.pris--;
   if (s.m === "W") s.vy = (appui ? 1 : -1) * s.g * v * s.f;
   else if (s.m === "S") s.vy = Math.max(-330, Math.min(330, s.vy + (appui ? 1 : -1) * s.g * 1100 * dt));
+  else if (s.m === "A") { if (clic) s.vy = 430 * s.g; s.vy = Math.max(-500, Math.min(500, s.vy - 1600 * s.g * dt)); }
+  else if (s.m === "D" && s.sol && clic) {
+    s.g = -s.g; let y = s.g > 0 ? 0 : HAUT - t;
+    for (let i = Math.floor(s.x / 40); i <= Math.floor((s.x + t) / 40); i++) for (let k = 0; k < 8; k++) {
+      const c = L[7 - k][i]; if (c !== "#" && c !== "_") continue;
+      const bas = k * 40, top = bas + (c === "_" ? 20 : 40);
+      if (s.g > 0 && top <= s.y + 1) y = Math.max(y, top);
+      if (s.g < 0 && bas >= s.y + t - 1) y = Math.min(y, bas - t);
+    }
+    s.y = y; s.vy = 0;
+  }
   else {
     if (s.sol && s.m === "C" && appui) s.vy = (s.mini ? 560 : 720) * s.g;
     if (s.sol && s.m === "B" && clic) { s.g = -s.g; s.vy = -200 * s.g; }
@@ -53,7 +64,7 @@ function pas(s, appui, L, v) {
   return true;
 }
 const FONDS = { R: 0, V: 130, Y: 50 };
-const COUL = { U: "#3b9dff", J: "#3b9dff", Q: "#ff3b3b", m: "#ff7ad9", n: "#3ecf6e", L: "#ffb347", H: "#b04bff", R: "#e8333f", V: "#1fbf5b", Y: "#e8cf1d", "*": "#9be7ff", _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
+const COUL = { A: "#ffb347", D: "#b04bff", U: "#3b9dff", J: "#3b9dff", Q: "#ff3b3b", m: "#ff7ad9", n: "#3ecf6e", L: "#ffb347", H: "#b04bff", R: "#e8333f", V: "#1fbf5b", Y: "#e8cf1d", "*": "#9be7ff", _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
 function tuile(x, c, px, py, n) {
   if (c === ".") return;
   x.fillStyle = COUL[c];
@@ -75,7 +86,7 @@ function jouer(c, niv, fini) {
   const depart = () => {
     essais++; trace = [];
     if (niv.practice && points.length) { s = { ...points[points.length - 1] }; return; }
-    stop?.(); stop = musique(+piste || 0);
+    stop?.(); stop = musique(piste || "0");
     s = debut();
     for (let i = 0; i < (niv.depart || 0); i++) for (const r of L) { const k = r[i]; if (MODES[k]) s.m = k; if (k === "G") s.g = -s.g; if (k === "F") s.f = 1.3; if (k === "N") s.f = 1; }
     s.x = (niv.depart || 0) * 40; s.col = (niv.depart || 0) - 1;
@@ -115,6 +126,8 @@ function jouer(c, niv, fini) {
     x.save(); x.translate(px, py); if (mort) x.scale(0, 0); else if (s.mini) x.scale(.6, .6); x.fillStyle = COUL[s.m]; x.shadowColor = x.fillStyle; x.shadowBlur = 18; x.beginPath();
     if (s.m === "B") { x.rotate(s.x / 18); x.arc(0, 0, 15, 0, 7); }
     else if (s.m === "C") { x.rotate(s.sol ? 0 : s.x / 50); x.rect(-15, -15, 30, 30); }
+    else if (s.m === "A") { x.ellipse(0, 4, 18, 9, 0, 0, 7); x.arc(0, -3, 10, 3.14, 0); }
+    else if (s.m === "D") { x.scale(1, s.g); x.rect(-14, -10, 28, 16); for (const q of [-14, -5, 4, 11]) x.rect(q, 6, 4, 9); }
     else { x.rotate(-Math.atan2(s.vy, niv.vitesse)); x.moveTo(18, 0); x.lineTo(-15, -12); x.lineTo(-8, 0); x.lineTo(-15, 12); }
     x.fill(); x.fillStyle = "#000"; x.fillRect(-5, -5, 10, 10); x.restore(); x.restore();
     x.fillStyle = "#ffffff30"; x.fillRect(250, 8, 300, 8); x.fillStyle = "#3ecf6e"; x.fillRect(250, 8, 300 * Math.min(1, s.x / long), 8);
@@ -126,12 +139,13 @@ function jouer(c, niv, fini) {
 }
 
 // Musiques originales fabriquées par le navigateur
-const PISTES = [["Néon", 128, [0, 3, 7, 10, 12, 10, 7, 3]], ["Vague", 140, [0, 7, 12, 7, 3, 10, 15, 10]], ["Démon", 160, [0, 1, 0, 6, 7, 6, 1, 0]], ["Ciel", 112, [0, 4, 7, 11, 12, 11, 7, 4]]];
+const PISTES = [["Néon", 128, [0, 3, 7, 10, 12, 10, 7, 3]], ["Vague", 140, [0, 7, 12, 7, 3, 10, 15, 10]], ["Démon", 160, [0, 1, 0, 6, 7, 6, 1, 0]], ["Ciel", 112, [0, 4, 7, 11, 12, 11, 7, 4]], ["Pixel", 135, [12, 7, 10, 3, 12, 7, 15, 10]], ["Lave", 150, [0, 0, 12, 0, 10, 0, 7, 8]], ["Cosmos", 120, [0, 5, 9, 12, 17, 12, 9, 5]], ["Chaos", 175, [0, 6, 1, 7, 12, 11, 6, 1]]];
 let audio;
 function musique(i) {
   if (localStorage.getItem("muet")) return () => {};
   audio ||= new AudioContext(); audio.resume();
-  const [, bpm, notes] = PISTES[i] || PISTES[0], pas16 = 15 / bpm, sortie = audio.createGain();
+  const perso = String(i).split(".");
+  const [, bpm, notes] = perso[0] === "m" ? ["", +perso[1] || 130, [...perso[2]].map(Number)] : PISTES[i] || PISTES[0], pas16 = 15 / bpm, sortie = audio.createGain();
   sortie.gain.value = .25; sortie.connect(audio.destination);
   let k = 0, quand = audio.currentTime + .05;
   const son = (f, d, type, vol, fin = f) => {
@@ -142,10 +156,11 @@ function musique(i) {
   };
   const id = setInterval(() => {
     while (quand < audio.currentTime + .2) {
-      const n = notes[(k >> 1) % 8] + [0, 0, -4, -2][(k >> 5) % 4];
+      const libre = perso[0] === "m", brut = libre ? notes[k % 16] : notes[(k >> 1) % 8];
+      const n = libre ? [0, 0, 2, 3, 5, 7, 8, 10, 12][brut] : brut + [0, 0, -4, -2][(k >> 5) % 4];
       if (k % 4 === 0) son(150, .15, "sine", 1, 40);
       if (k % 4 === 2) { son(55 * 2 ** (n / 12) * 2, pas16 * 2, "sawtooth", .25); son(8000, .03, "square", .08); }
-      if (k % 2 === 0) son(440 * 2 ** (n / 12), pas16 * 1.6, "square", .14);
+      if (libre ? brut : k % 2 === 0) son(440 * 2 ** (n / 12), pas16 * 1.6, "square", .14);
       k++; quand += pas16;
     }
   }, 50);

@@ -1,14 +1,21 @@
 let M = { mini: [], reussites: [] }, comptesAdmin = [];
 async function chargerExtras() {
-  M = await appel("s_mini_etat");
+  M = await appel("s_mini_etat2", { t: token });
   if (D.moi?.admin) comptesAdmin = await appel("s_admin_comptes", { t: token });
 }
 const et = m => "⭐".repeat(0) + m.etoiles + " ⭐";
 const difficulte = n => n <= 2 ? "Facile" : n <= 4 ? "Normal" : n <= 6 ? "Difficile" : n <= 8 ? "Très dur" : "Démon";
+const carteJ = m => `<a class="carte" href="#jeu/${m.id}"><div class="corps"><b>${p(m.nom)}</b><span class="pts">${m.statut === "ok" ? m.etoiles + " ⭐" : "⏳"}</span></div><small>par ${p(m.auteur)}</small></a>`;
 pages.jeu = id => {
+  const onglets = `<div class="puces"><a class="${id ? "" : "on"}" href="#jeu">🏛️ Officiels</a><a class="${id === "joueurs" ? "on" : ""}" href="#jeu/joueurs">👥 Levels joueurs</a>${D.moi ? `<a href="#editeur/nouveau">🛠️ Créer un level</a>` : `<a href="#compte">Connecte-toi pour créer</a>`}</div>`;
+  if (id === "joueurs") {
+    const ok = M.mini.filter(m => m.auteur && m.statut === "ok"), att = M.mini.filter(m => m.statut !== "ok");
+    return `<h2>👥 Levels des joueurs</h2>${onglets}<div class="grille">${ok.map(carteJ).join("") || "<p>Aucun level accepté.</p>"}</div>
+      ${att.length ? `<h2>⏳ En attente</h2>${att.map(m => `<div class="carte ligne"><div class="corps"><a href="#jeu/${m.id}"><b>${p(m.nom)}</b> par ${p(m.auteur)}</a>${D.moi?.admin ? `<span><input type="number" id="et${m.id}" min="1" max="10" value="3" style="width:70px">⭐ <button data-accepte="${m.id}">Accepter</button><button data-refuse="${m.id}">Refuser</button></span>` : ""}</div></div>`).join("")}` : ""}`;
+  }
   const n = M.mini.find(m => m.id == id);
   const qui = m => M.reussites.filter(r => r.mini === m).sort((a, b) => a.essais - b.essais);
-  if (n) return `<a href="#jeu">← Retour</a><h2>${p(n.nom)} • ${et(n)} • ${difficulte(n.etoiles)}</h2><canvas id="ecran" width="800" height="320"></canvas>
+  if (n) return `<a href="#jeu">← Retour</a><h2>${p(n.nom)} • ${et(n)} • ${difficulte(n.etoiles)}</h2><div id="scene"><canvas id="ecran" width="800" height="320"></canvas><button data-plein="1">⛶ Plein écran</button></div>
     <p>Espace, ↑ ou doigt. Cube : sauter. Ball : changer de sol. Ship et Wave : maintenir pour monter.</p><button data-jouer="${n.id}">▶ Jouer</button><button data-jouer="${n.id}" data-pratique="1">◆ Practice</button><button data-son="1">🔊 Son oui / non</button>
     <div><button data-cp="poser">◆ Poser un checkpoint (Z)</button><button data-cp="oter">✖ Retirer (X)</button></div>
     ${D.moi?.admin ? `<a class="btn" href="#editeur/${n.id}">🛠️ Modifier</a>` : ""}<h2>Ils ont réussi</h2>${qui(n.id).map((r, i) => `<div class="carte ligne"><div class="corps"><b>${["🥇","🥈","🥉"][i] || "✅"} ${p(r.pseudo)}</b><span>${r.essais} essai(s)</span></div></div>`).join("") || "<p>Personne pour l'instant.</p>"}`;
@@ -16,32 +23,33 @@ pages.jeu = id => {
   M.reussites.forEach(r => score[r.pseudo] = (score[r.pseudo] || 0) + (M.mini.find(m => m.id === r.mini)?.etoiles || 0));
   const groupes = ["Facile", "Normal", "Difficile", "Très dur", "Démon"];
   const visage = ["😊", "🙂", "😐", "😠", "👿"];
-  return `<h2>🕹️ Mini-jeu</h2>${D.moi?.admin ? `<a class="btn" href="#editeur/nouveau">🛠️ Créer un level</a>` : ""}${groupes.map(g => {
-    const l = M.mini.filter(m => difficulte(m.etoiles) === g).sort((a, b) => a.etoiles - b.etoiles);
+  return `<h2>🕹️ Mini-jeu</h2>${onglets}${groupes.map(g => {
+    const l = M.mini.filter(m => !m.auteur && difficulte(m.etoiles) === g).sort((a, b) => a.etoiles - b.etoiles);
     return l.length ? `<h2><span class="visage v${groupes.indexOf(g)}">${visage[groupes.indexOf(g)]}</span> ${g}</h2><div class="grille">${l.map(m => `<a class="carte d${groupes.indexOf(g)} ${qui(m.id).some(r => r.pseudo === D.moi?.pseudo) ? "fini" : ""}" href="#jeu/${m.id}" style="animation-delay:${l.indexOf(m) * 90}ms"><div class="corps"><span class="visage v${groupes.indexOf(g)}">${visage[groupes.indexOf(g)]}</span><b>${p(m.nom)}</b><span class="pts">${et(m)}</span></div><small>✅ ${qui(m.id).length} joueur(s)</small></a>`).join("")}</div>` : "";
   }).join("")}<h2>⭐ Classement des étoiles</h2>${Object.entries(score).sort((a, b) => b[1] - a[1]).map(([j, s], i) => `<div class="carte ligne"><div class="corps"><b>#${i + 1} ${p(j)}</b><span class="pts">${s} ⭐</span></div></div>`).join("") || "<p>Aucune réussite pour l'instant.</p>"}`;
 };
 // Éditeur
 let Ed = null;
-const CATS = { Blocs: { "#": "Bloc", _: "Demi-bloc" }, Dangers: { "^": "Pic", v: "Pic haut", o: "Scie" }, Orbes: { O: "Orbe jaune", P: "Orbe rose", U: "Orbe bleue", T: "Tremplin", Q: "Tremplin rouge", J: "Tremplin bleu" }, Portails: { C: "Cube", S: "Ship", B: "Ball", W: "Wave", G: "Gravité", F: "Rapide", N: "Normal", L: "Lent", H: "Très rapide", m: "Mini", n: "Taille normale" }, Décor: { "*": "Cristal", R: "Fond rouge", V: "Fond vert", Y: "Fond jaune" } };
+const CATS = { Blocs: { "#": "Bloc", _: "Demi-bloc" }, Dangers: { "^": "Pic", v: "Pic haut", o: "Scie" }, Orbes: { O: "Orbe jaune", P: "Orbe rose", U: "Orbe bleue", T: "Tremplin", Q: "Tremplin rouge", J: "Tremplin bleu" }, Portails: { C: "Cube", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider", G: "Gravité", F: "Rapide", N: "Normal", L: "Lent", H: "Très rapide", m: "Mini", n: "Taille normale" }, Décor: { "*": "Cristal", R: "Fond rouge", V: "Fond vert", Y: "Fond jaune" } };
 const copie = () => Ed.L.map(r => [...r]);
 pages.editeur = id => {
-  if (!D.moi?.admin) return "<h2>Réservé aux admins</h2>";
+  if (!D.moi) return "<h2>Connecte-toi pour créer un level</h2>";
   if (!Ed || Ed.cle !== id) {
     const n = M.mini.find(m => m.id == id);
-    Ed = { cle: id, id: n?.id || null, nom: n?.nom || "Mon level", v: n?.vitesse || 300, e: n?.etoiles || 3, outil: "#", cat: "Blocs", z: 32, mode: "pinceau", sel: null, presse: null, scroll: 0, musique: +(n?.plan.split("@")[1] || 0), passe: [], futur: [], L: (n?.plan.split("@")[0] || Array(8).fill(".".repeat(100)).join("|")).split("|").map(r => [...r]) };
+    Ed = { cle: id, id: n?.id || null, nom: n?.nom || "Mon level", v: n?.vitesse || 300, e: n?.etoiles || 3, outil: "#", cat: "Blocs", z: 32, mode: "pinceau", sel: null, presse: null, scroll: 0, musique: n?.plan.split("@")[1] || "0", bpm: 130, seq: [...(n?.plan.split("@m.")[1]?.split(".")[1] || "1030506080605030")].map(Number), verifie: "", passe: [], futur: [], L: (n?.plan.split("@")[0] || Array(8).fill(".".repeat(100)).join("|")).split("|").map(r => [...r]) };
   }
   setTimeout(dessiner);
   return `<a href="#jeu">← Retour</a><h2>🛠️ Éditeur</h2><div class="puces">${Object.keys(CATS).map(k => `<button data-cat="${k}" class="${Ed.cat === k ? "on" : ""}">${k}</button>`).join("")}</div>
     <div class="puces">${Object.entries({ ...CATS[Ed.cat], ".": "🧽 Gomme" }).map(([k, t]) => `<button data-outil="${k}" class="${Ed.outil === k ? "on" : ""}" style="border-bottom:5px solid ${COUL[k] || "#888"}">${t}</button>`).join("")}</div>
     <div class="puces"><button data-ed="undo">↶ Annuler</button><button data-ed="redo">↷ Rétablir</button>${[["pinceau", "🖌️ Pinceau"], ["rect", "▭ Rectangle"], ["sel", "⬚ Sélection"]].map(([k, t]) => `<button data-mode="${k}" class="${Ed.mode === k ? "on" : ""}">${t}</button>`).join("")}<button data-ed="copier">📋 Copier</button><button data-ed="couper">✂️ Couper</button><button data-ed="coller">📌 Coller</button><button data-ed="miroir">↔ Miroir</button><button data-ed="vider">🧹 Vider</button><button data-ed="zp">🔍+</button><button data-ed="zm">🔍−</button></div>
     <div class="defile"><div id="large"><canvas id="grille"></canvas></div></div><p>Fais défiler vers la droite : la grille s'allonge toute seule. Sélection : clique sur deux coins. Coller : appuie sur 📌, puis sur la case voulue. Ctrl+Z annule.</p>
-    <label>Musique <select id="eM">${PISTES.map((m, i) => `<option value="${i}" ${Ed.musique === i ? "selected" : ""}>${m[0]}</option>`).join("")}</select></label><button data-ed="ecouter">🎵 Écouter 5 s</button>
+    <label>Musique <select id="eM">${PISTES.map((m, i) => `<option value="${i}" ${Ed.musique === String(i) ? "selected" : ""}>${m[0]}</option>`).join("")}</select></label><button data-ed="ecouter">🎵 Écouter 5 s</button>
+    <details class="boite" ${Ed.musique[0] === "m" ? "open" : ""}><summary>🎹 Créer ma musique</summary><div class="piano">${[8, 7, 6, 5, 4, 3, 2, 1].map(h => Ed.seq.map((v, i) => `<i data-note="${h}" data-temps="${i}" class="${v === h ? "on" : ""}"></i>`).join("")).join("")}</div>Tempo (90 à 190)<input id="eB" type="number" min="90" max="190" value="${Ed.bpm}"></details>
     <button data-ed="ici">▶ Tester depuis la vue</button>
     <button data-ed="test">▶ Tester</button>
-    <canvas id="ecran" width="800" height="320" hidden></canvas>
+    <div id="scene"><canvas id="ecran" width="800" height="320" hidden></canvas><button data-plein="1">⛶ Plein écran</button></div>
     <div class="boite">Nom<input id="eNom" value="${p(Ed.nom)}">Étoiles (1 à 10)<input id="eE" type="number" min="1" max="10" value="${Ed.e}">Vitesse (240 à 400)<input id="eV" type="number" min="240" max="400" value="${Ed.v}">
-    <button data-ed="sauver">💾 Enregistrer</button>${Ed.id ? `<button data-ed="suppr">🗑️ Supprimer</button>` : ""}</div>`;
+    <button data-ed="sauver">${D.moi.admin ? "💾 Enregistrer" : "📤 Soumettre (finis-le d'abord avec ▶ Tester)"}</button>${Ed.id ? `<button data-ed="suppr">🗑️ Supprimer</button>` : ""}</div>`;
 };
 function dessiner() {
   const c = $("#grille"); if (!c) return;
@@ -86,12 +94,25 @@ function selection(action) {
 }
 function annuler(de, vers) { if (Ed?.[de].length) { Ed[vers].push(copie()); Ed.L = Ed[de].pop(); dessiner(); } }
 addEventListener("keydown", e => { if (/#editeur/.test(location.hash) && e.ctrlKey && e.key === "z") { e.preventDefault(); annuler("passe", "futur"); } });
+addEventListener("click", async e => {
+  const d = e.target.dataset;
+  if (d.note && Ed) {
+    const t = +d.temps, h = +d.note; Ed.seq[t] = Ed.seq[t] === h ? 0 : h; Ed.musique = `m.${Ed.bpm}.${Ed.seq.join("")}`;
+    document.querySelectorAll(`[data-temps="${t}"]`).forEach(c => c.classList.toggle("on", +c.dataset.note === Ed.seq[t]));
+  }
+  if (d.plein) { const s = e.target.parentNode, plein = s.classList.toggle("plein"); plein ? s.requestFullscreen?.().catch(() => {}) : document.fullscreenElement && document.exitFullscreen(); }
+  if (d.accepte) { await appel("s_joueur_juger", { t: token, i: +d.accepte, oui: true, e: +$("#et" + d.accepte).value }); await recharger(); }
+  if (d.refuse && confirm("Refuser ce level ?")) { await appel("s_joueur_juger", { t: token, i: +d.refuse, oui: false, e: 0 }); await recharger(); }
+  const b = e.target.closest("button,.btn,.puces a");
+  if (b) b.animate([{ transform: "scale(.9)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], 300);
+});
 addEventListener("input", e => {
   if (!Ed) return;
   if (e.target.id === "eNom") Ed.nom = e.target.value;
   if (e.target.id === "eE") Ed.e = +e.target.value;
   if (e.target.id === "eV") Ed.v = +e.target.value;
-  if (e.target.id === "eM") Ed.musique = +e.target.value;
+  if (e.target.id === "eM") Ed.musique = e.target.value;
+  if (e.target.id === "eB") { Ed.bpm = +e.target.value; Ed.musique = `m.${Ed.bpm}.${Ed.seq.join("")}`; }
 });
 addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !Ed) return;
@@ -112,9 +133,13 @@ addEventListener("click", async e => {
   if (d.ed === "zp" || d.ed === "zm") { Ed.z = Math.max(16, Math.min(48, Ed.z + (d.ed === "zp" ? 8 : -8))); dessiner(); }
   if (d.ed === "test" || d.ed === "ici") {
     b.blur(); const neuf = $("#ecran").cloneNode(); neuf.hidden = false; $("#ecran").replaceWith(neuf);
-    jouer(neuf, { plan: plan(), vitesse: Ed.v, depart: d.ed === "ici" ? Math.floor(Ed.scroll / Ed.z) : 0 }, () => {}); neuf.scrollIntoView({ block: "center" });
+    jouer(neuf, { plan: plan(), vitesse: Ed.v, depart: d.ed === "ici" ? Math.floor(Ed.scroll / Ed.z) : 0 }, () => { if (d.ed === "test" && Ed) { Ed.verifie = plan() + Ed.v; alert("Level vérifié ✅"); } }); neuf.scrollIntoView({ block: "center" });
   }
-  if (d.ed === "sauver") {
+  if (d.ed === "sauver" && !D.moi.admin) {
+    if (Ed.verifie !== plan() + Ed.v) return alert("Termine d'abord ton level avec ▶ Tester, sans le modifier ensuite.");
+    await appel("s_joueur_soumettre", { t: token, n: Ed.nom, v: Ed.v, d: plan() });
+    Ed = null; alert("Envoyé ! Un admin doit l'accepter."); location.hash = "jeu/joueurs"; await recharger();
+  } else if (d.ed === "sauver") {
     await appel("s_mini_sauver2", { t: token, i: Ed.id, n: Ed.nom, v: Ed.v, d: plan(), e: Ed.e });
     Ed = null; alert("Enregistré ✅"); location.hash = "jeu"; await recharger();
   }
