@@ -2,12 +2,12 @@
 const HAUT = 320, MODES = { C: "Cube", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider" };
 const debut = () => ({ x: 0, y: 0, vy: 0, g: 1, m: "C", sol: true, f: 1, avant: false, col: -1 });
 function pas(s, appui, L, v) {
-  const dt = 1 / 120, t = (s.m === "W" ? 16 : 30) * (s.mini ? .6 : 1), ay = s.y, clic = appui && !s.avant;
+  const dt = 1 / 120, G = globalThis.GRAV || 1, t = (s.m === "W" ? 16 : 30) * (s.mini ? .6 : 1), ay = s.y, clic = appui && !s.avant;
   s.avant = appui;
   if (s.pris) s.pris--;
   if (s.m === "W") s.vy = (appui ? 1 : -1) * s.g * v * s.f;
-  else if (s.m === "S") s.vy = Math.max(-330, Math.min(330, s.vy + (appui ? 1 : -1) * s.g * 1100 * dt));
-  else if (s.m === "A") { if (clic) s.vy = 430 * s.g; s.vy = Math.max(-500, Math.min(500, s.vy - 1600 * s.g * dt)); }
+  else if (s.m === "S") { let u = s.vy * s.g; u += (appui ? (u < 0 ? 1650 : 1300) : -1150 * G) * dt; s.vy = Math.max(-420, Math.min(400, u)) * s.g; }
+  else if (s.m === "A") { if (clic) s.vy = 470 * s.g; s.vy = Math.max(-560, Math.min(560, s.vy - 1800 * G * s.g * dt)); }
   else if (s.m === "D" && s.sol && clic) {
     s.g = -s.g; let y = s.g > 0 ? 0 : HAUT - t;
     for (let i = Math.floor(s.x / 40); i <= Math.floor((s.x + t) / 40); i++) for (let k = 0; k < 8; k++) {
@@ -19,9 +19,9 @@ function pas(s, appui, L, v) {
     s.y = y; s.vy = 0;
   }
   else {
-    if (s.sol && s.m === "C" && appui) s.vy = (s.mini ? 560 : 720) * s.g;
+    if (s.sol && s.m === "C" && appui) s.vy = (s.mini ? 600 : 780) * s.g;
     if (s.sol && s.m === "B" && clic) { s.g = -s.g; s.vy = -200 * s.g; }
-    s.vy -= 2600 * s.g * dt;
+    s.vy -= (s.m === "B" ? 3000 : 3600) * G * s.g * dt; s.vy = Math.max(-1100, Math.min(1100, s.vy));
   }
   s.y += s.vy * dt; s.x += v * s.f * dt; s.sol = false;
   if (s.y <= 0) { s.y = 0; s.vy = 0; s.sol = s.g > 0; }
@@ -55,19 +55,21 @@ function pas(s, appui, L, v) {
       if ((c === "^" || c === "v") && s.x + t - 4 > gx + 14 && s.x + 4 < gx + 26 &&
           s.y < gy + (c === "^" ? 26 : 40) && s.y + t > gy + (c === "^" ? 0 : 14)) return false;
       if (c === "o" && Math.hypot(s.x + t / 2 - gx - 20, s.y + t / 2 - gy - 20) < 13 + t / 3) return false;
-      if ((c === "O" || c === "P") && clic) s.vy = (c === "O" ? 720 : 520) * s.g;
+      if ((c === "O" || c === "P") && clic) s.vy = (c === "O" ? 780 : 560) * s.g;
       if ((c === "U" && clic) || (c === "J" && !s.pris)) { s.g = -s.g; s.vy = -250 * s.g; }
       if (c === "J") s.pris = 3;
-      if (c === "Q" && s.y < gy + 12) s.vy = 1150 * s.g;
-      if (c === "T" && s.y < gy + 12) { s.vy = 940 * s.g; }
+      if (c === "Q" && s.y < gy + 12) s.vy = 1250 * s.g;
+      if (c === "T" && s.y < gy + 12) { s.vy = 1000 * s.g; }
     }
   return true;
 }
-const FONDS = { R: 0, V: 130, Y: 50 };
-const COUL = { A: "#ffb347", D: "#b04bff", U: "#3b9dff", J: "#3b9dff", Q: "#ff3b3b", m: "#ff7ad9", n: "#3ecf6e", L: "#ffb347", H: "#b04bff", R: "#e8333f", V: "#1fbf5b", Y: "#e8cf1d", "*": "#9be7ff", _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
+const FONDS = { R: 0, V: 130, Y: 50, I: 220, X: 275, Z: 320 };
+const DECOS = { c: "⛓️", l: "🏮", e: "⭐", h: "💜", k: "💀", a: "➡️", f: "🔥", z: "☁️", g: "❄️", t: "🎄" };
+const COUL = { I: "#3b6bff", X: "#9b4bff", Z: "#ff4bbd", A: "#ffb347", D: "#b04bff", U: "#3b9dff", J: "#3b9dff", Q: "#ff3b3b", m: "#ff7ad9", n: "#3ecf6e", L: "#ffb347", H: "#b04bff", R: "#e8333f", V: "#1fbf5b", Y: "#e8cf1d", "*": "#9be7ff", _: "#38d9ff", o: "#ff4d6d", O: "#ffe14a", P: "#ff7ad9", "#": "#38d9ff", "^": "#fff", v: "#fff", T: "#ffc94a", C: "#3ecf6e", S: "#ff5fa2", B: "#ff7a30", W: "#38d9ff", G: "#ffe14a", F: "#ff3b3b", N: "#8a7dff" };
 function tuile(x, c, px, py, n) {
   if (c === ".") return;
   x.fillStyle = COUL[c];
+  if (DECOS[c]) { x.font = `${n * .75}px sans-serif`; x.fillText(DECOS[c], px + n * .08, py + n * .78); return; }
   if (c === "*") { x.globalAlpha = .7; x.beginPath(); x.moveTo(px + n / 2, py + n * .15); x.lineTo(px + n * .75, py + n / 2); x.lineTo(px + n / 2, py + n * .85); x.lineTo(px + n * .25, py + n / 2); x.fill(); x.globalAlpha = 1; return; }
   if (c === "U") { x.beginPath(); x.arc(px + n / 2, py + n / 2, n * .3, 0, 7); x.fill(); return; }
   if (c === "J" || c === "Q") { x.fillRect(px + 3, py + n * .8, n - 6, n * .2); return; }
@@ -81,8 +83,9 @@ function tuile(x, c, px, py, n) {
 }
 function jouer(c, niv, fini) {
   const x = c.getContext("2d"), [dessin, piste] = niv.plan.split("@"), L = dessin.split("|"), long = L[0].length * 40;
-  let s, essais = 0, appui = false, gagne = false, t = 0, reste = 0, trace = [], bouts = [], mort = 0, secousse = 0;
+  let s, essais = globalThis.essaisDe?.(niv.id) || 0, appui = false, gagne = false, t = 0, reste = 0, trace = [], bouts = [], mort = 0, secousse = 0;
   let points = [], chrono = 0, stop = null;
+  const note = () => { if (niv.id && !niv.practice && s) globalThis.progres?.(niv.id, Math.min(100, Math.floor(s.x / long * 100)), essais); };
   const depart = () => {
     essais++; trace = [];
     if (niv.practice && points.length) { s = { ...points[points.length - 1] }; return; }
@@ -91,23 +94,24 @@ function jouer(c, niv, fini) {
     for (let i = 0; i < (niv.depart || 0); i++) for (const r of L) { const k = r[i]; if (MODES[k]) s.m = k; if (k === "G") s.g = -s.g; if (k === "F") s.f = 1.3; if (k === "N") s.f = 1; }
     s.x = (niv.depart || 0) * 40; s.col = (niv.depart || 0) - 1;
   };
-  const eclat = (px, py, n, c, f) => { for (let i = 0; i < n; i++) bouts.push({ x: px, y: py, a: (Math.random() - .5) * f, b: (Math.random() - .7) * f, v: 1, c }); };
+  const eclat = (px, py, n, c, f) => { if (globalThis.R?.particules === false) return; for (let i = 0; i < n; i++) bouts.push({ x: px, y: py, a: (Math.random() - .5) * f, b: (Math.random() - .7) * f, v: 1, c }); };
   const poser = () => { if (niv.practice && !mort) points.push({ ...s }); };
-  const ev = o => e => { if (o && e.code === "KeyZ") return poser(); if (o && e.code === "KeyX") return points.pop(); if (e.type.startsWith("key")) { if (e.code !== "Space" && e.code !== "ArrowUp") return; e.preventDefault(); } appui = o; };
+  const ev = o => e => { if (e.target.matches?.("input,textarea,select")) return; if (o && e.code === "KeyZ") return poser(); if (o && e.code === "KeyX") return points.pop(); if (e.type.startsWith("key")) { if (e.code !== "Space" && e.code !== "ArrowUp") return; e.preventDefault(); } appui = o; };
   const bas = ev(true), haut = ev(false), liste = [["pointerup", haut], ["pointercancel", haut], ["keydown", bas], ["keyup", haut]];
   c.poser = poser; c.oter = () => points.pop(); c.onpointerdown = bas; liste.forEach(a => addEventListener(...a)); depart();
   function image(now) {
     if (!c.isConnected) stop?.();
+    if (!c.isConnected && !gagne && !mort) note();
     if (!c.isConnected) return liste.forEach(a => removeEventListener(...a));
     reste += Math.min((now - (t || now)) / 1000, .05); t = now;
     while (reste >= 1 / 120 && !gagne) {
       reste -= 1 / 120;
       if (mort > 0) { if (--mort === 0) depart(); continue; }
       const sol = s.sol;
-      if (niv.practice && ++chrono > 240 && (s.sol || "SW".includes(s.m))) { poser(); chrono = 0; }
-      if (!pas(s, appui, L, niv.vitesse)) { mort = 60; secousse = 14; eclat(s.x, HAUT - s.y - 15, 45, COUL[s.m], 9); }
+      if (niv.practice && globalThis.R?.auto !== false && ++chrono > 240 && (s.sol || "SW".includes(s.m))) { poser(); chrono = 0; }
+      if (!pas(s, appui, L, niv.vitesse)) { note(); mort = 60; secousse = globalThis.R?.secousse === false ? 0 : 14; eclat(s.x, HAUT - s.y - 15, 45, COUL[s.m], 9); }
       else if (sol !== s.sol) eclat(s.x, HAUT - s.y - (s.g > 0 ? 0 : 30), 6, "#fff", 3);
-      if (s.x > long) { gagne = true; stop?.(); if (!niv.practice) fini(essais); }
+      if (s.x > long) { gagne = true; note(); stop?.(); if (!niv.practice) fini(essais); }
     }
     const h = s.teinte ?? (s.x / 14 + niv.vitesse) % 360, cam = s.x - 200, taille = (s.m === "W" ? 16 : 30) * (s.mini ? .6 : 1);
     const fond = x.createLinearGradient(0, 0, 0, HAUT); fond.addColorStop(0, `hsl(${h},70%,12%)`); fond.addColorStop(1, `hsl(${h},70%,32%)`);
@@ -130,8 +134,9 @@ function jouer(c, niv, fini) {
     else if (s.m === "D") { x.scale(1, s.g); x.rect(-14, -10, 28, 16); for (const q of [-14, -5, 4, 11]) x.rect(q, 6, 4, 9); }
     else { x.rotate(-Math.atan2(s.vy, niv.vitesse)); x.moveTo(18, 0); x.lineTo(-15, -12); x.lineTo(-8, 0); x.lineTo(-15, 12); }
     x.fill(); x.fillStyle = "#000"; x.fillRect(-5, -5, 10, 10); x.restore(); x.restore();
+    if (globalThis.R?.hitbox) { x.strokeStyle = "#0f0"; x.lineWidth = 1; x.strokeRect(200, HAUT - s.y - taille, taille, taille); }
     x.fillStyle = "#ffffff30"; x.fillRect(250, 8, 300, 8); x.fillStyle = "#3ecf6e"; x.fillRect(250, 8, 300 * Math.min(1, s.x / long), 8);
-    x.fillStyle = "#fff"; x.font = "bold 18px sans-serif"; x.fillText(`Essai ${essais} • ${MODES[s.m]}${niv.practice ? " • PRACTICE" : ""}`, 12, 22);
+    x.fillStyle = "#fff"; x.font = "bold 18px sans-serif"; x.fillText(`${Math.min(100, Math.floor(s.x / long * 100))} %`, 565, 18); x.fillText(`Essai ${essais} • ${MODES[s.m]}${niv.practice ? " • PRACTICE" : ""}`, 12, 22);
     if (gagne) { x.font = "bold 52px sans-serif"; x.fillText("RÉUSSI ! ⭐", 260, 170); }
     requestAnimationFrame(image);
   }
@@ -146,7 +151,7 @@ function musique(i) {
   audio ||= new AudioContext(); audio.resume();
   const perso = String(i).split(".");
   const [, bpm, notes] = perso[0] === "m" ? ["", +perso[1] || 130, [...perso[2]].map(Number)] : PISTES[i] || PISTES[0], pas16 = 15 / bpm, sortie = audio.createGain();
-  sortie.gain.value = .25; sortie.connect(audio.destination);
+  sortie.gain.value = .25 * (globalThis.R?.volume ?? 100) / 100; sortie.connect(audio.destination);
   let k = 0, quand = audio.currentTime + .05;
   const son = (f, d, type, vol, fin = f) => {
     const o = audio.createOscillator(), g = audio.createGain(); o.type = type;

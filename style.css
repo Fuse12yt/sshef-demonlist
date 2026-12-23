@@ -88,3 +88,14 @@ button:active,.btn:active{transform:scale(.93)}
 .piano i:nth-child(4n+1){background:#1b2038}.piano i.on{background:var(--or);transform:scale(1.15);box-shadow:0 0 10px var(--or)}
 body::after{content:"";position:fixed;inset:-100% 0 0;pointer-events:none;background-image:radial-gradient(#ffffff55 1px,transparent 2px),radial-gradient(#38d9ff55 2px,transparent 3px);background-size:130px 130px,210px 210px;animation:neige 40s linear infinite;opacity:.35;z-index:-1}
 @keyframes neige{to{transform:translateY(50%)}}
+body::after{display:none}
+.flocon{position:fixed;top:-20px;color:#fff;pointer-events:none;z-index:15;opacity:.8;animation:chute linear infinite}
+@keyframes chute{to{transform:translate(40px,105vh) rotate(360deg)}}
+.calme *{animation:none!important;transition:none!important}
+header{box-shadow:0 8px 30px #0008}.carte,.boite{box-shadow:0 8px 24px #0006}.boite{margin-bottom:16px;border:1px solid #ffffff18;background:linear-gradient(160deg,#171c33,#0f1222)}
+.option{display:flex;justify-content:space-between;align-items:center;padding:8px 0}.option input{width:24px;height:24px}
+.trophees{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:12px}
+.trophee{background:linear-gradient(135deg,#4b2a78,#161a30);border:2px solid var(--or);border-radius:18px;padding:16px;text-align:center;animation:entree .6s both}
+.trophee b{display:block;font-size:24px}.trophee img{width:100%;border-radius:12px;margin-top:8px}
+.barre{height:6px;background:#ffffff18}.barre i{display:block;height:100%;background:linear-gradient(90deg,#3ecf6e,#38d9ff)}
+.atelier{position:fixed;inset:0;z-index:25;max-width:none;overflow:auto;background:var(--fond)}

@@ -30,19 +30,19 @@ pages.jeu = id => {
 };
 // Éditeur
 let Ed = null;
-const CATS = { Blocs: { "#": "Bloc", _: "Demi-bloc" }, Dangers: { "^": "Pic", v: "Pic haut", o: "Scie" }, Orbes: { O: "Orbe jaune", P: "Orbe rose", U: "Orbe bleue", T: "Tremplin", Q: "Tremplin rouge", J: "Tremplin bleu" }, Portails: { C: "Cube", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider", G: "Gravité", F: "Rapide", N: "Normal", L: "Lent", H: "Très rapide", m: "Mini", n: "Taille normale" }, Décor: { "*": "Cristal", R: "Fond rouge", V: "Fond vert", Y: "Fond jaune" } };
+const CATS = { Blocs: { "#": "Bloc", _: "Demi-bloc" }, Dangers: { "^": "Pic", v: "Pic haut", o: "Scie" }, Orbes: { O: "Orbe jaune", P: "Orbe rose", U: "Orbe bleue", T: "Tremplin", Q: "Tremplin rouge", J: "Tremplin bleu" }, Portails: { C: "Cube", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider", G: "Gravité", F: "Rapide", N: "Normal", L: "Lent", H: "Très rapide", m: "Mini", n: "Taille normale" }, Décor: { "*": "Cristal", ...DECOS }, Couleurs: { R: "Rouge", V: "Vert", Y: "Jaune", I: "Bleu", X: "Violet", Z: "Rose" } };
 const copie = () => Ed.L.map(r => [...r]);
 pages.editeur = id => {
   if (!D.moi) return "<h2>Connecte-toi pour créer un level</h2>";
   if (!Ed || Ed.cle !== id) {
     const n = M.mini.find(m => m.id == id);
-    Ed = { cle: id, id: n?.id || null, nom: n?.nom || "Mon level", v: n?.vitesse || 300, e: n?.etoiles || 3, outil: "#", cat: "Blocs", z: 32, mode: "pinceau", sel: null, presse: null, scroll: 0, musique: n?.plan.split("@")[1] || "0", bpm: 130, seq: [...(n?.plan.split("@m.")[1]?.split(".")[1] || "1030506080605030")].map(Number), verifie: "", passe: [], futur: [], L: (n?.plan.split("@")[0] || Array(8).fill(".".repeat(100)).join("|")).split("|").map(r => [...r]) };
+    Ed = { cle: id, id: n?.id || null, nom: n?.nom || "Mon level", v: n?.vitesse || 300, e: n?.etoiles || 3, outil: "#", cat: "Blocs", z: 40, mode: "pinceau", sel: null, presse: null, scroll: 0, musique: n?.plan.split("@")[1] || "0", bpm: 130, seq: [...(n?.plan.split("@m.")[1]?.split(".")[1] || "1030506080605030")].map(Number), verifie: "", passe: [], futur: [], L: (n?.plan.split("@")[0] || Array(8).fill(".".repeat(100)).join("|")).split("|").map(r => [...r]) };
   }
   setTimeout(dessiner);
   return `<a href="#jeu">← Retour</a><h2>🛠️ Éditeur</h2><div class="puces">${Object.keys(CATS).map(k => `<button data-cat="${k}" class="${Ed.cat === k ? "on" : ""}">${k}</button>`).join("")}</div>
     <div class="puces">${Object.entries({ ...CATS[Ed.cat], ".": "🧽 Gomme" }).map(([k, t]) => `<button data-outil="${k}" class="${Ed.outil === k ? "on" : ""}" style="border-bottom:5px solid ${COUL[k] || "#888"}">${t}</button>`).join("")}</div>
     <div class="puces"><button data-ed="undo">↶ Annuler</button><button data-ed="redo">↷ Rétablir</button>${[["pinceau", "🖌️ Pinceau"], ["rect", "▭ Rectangle"], ["sel", "⬚ Sélection"]].map(([k, t]) => `<button data-mode="${k}" class="${Ed.mode === k ? "on" : ""}">${t}</button>`).join("")}<button data-ed="copier">📋 Copier</button><button data-ed="couper">✂️ Couper</button><button data-ed="coller">📌 Coller</button><button data-ed="miroir">↔ Miroir</button><button data-ed="vider">🧹 Vider</button><button data-ed="zp">🔍+</button><button data-ed="zm">🔍−</button></div>
-    <div class="defile"><div id="large"><canvas id="grille"></canvas></div></div><p>Fais défiler vers la droite : la grille s'allonge toute seule. Sélection : clique sur deux coins. Coller : appuie sur 📌, puis sur la case voulue. Ctrl+Z annule.</p>
+    <button data-atelier="1">⛶ Éditeur plein écran</button><div class="defile"><div id="large"><canvas id="grille"></canvas></div></div><p>Fais défiler vers la droite : la grille s'allonge toute seule. Sélection : clique sur deux coins. Coller : appuie sur 📌, puis sur la case voulue. Ctrl+Z annule.</p>
     <label>Musique <select id="eM">${PISTES.map((m, i) => `<option value="${i}" ${Ed.musique === String(i) ? "selected" : ""}>${m[0]}</option>`).join("")}</select></label><button data-ed="ecouter">🎵 Écouter 5 s</button>
     <details class="boite" ${Ed.musique[0] === "m" ? "open" : ""}><summary>🎹 Créer ma musique</summary><div class="piano">${[8, 7, 6, 5, 4, 3, 2, 1].map(h => Ed.seq.map((v, i) => `<i data-note="${h}" data-temps="${i}" class="${v === h ? "on" : ""}"></i>`).join("")).join("")}</div>Tempo (90 à 190)<input id="eB" type="number" min="90" max="190" value="${Ed.bpm}"></details>
     <button data-ed="ici">▶ Tester depuis la vue</button>
@@ -176,7 +176,7 @@ addEventListener("click", async e => {
 // après une connexion, recharger la liste des comptes
 let dernier = token;
 setInterval(async () => { if (token !== dernier && D.moi) { dernier = token; await chargerExtras(); afficher(); } }, 500);
-(async () => { await charger(); await chargerExtras(); afficher(); })();
+
 // Intro
 document.body.insertAdjacentHTML("beforeend", `<div id="intro"><h1>SSHEFA</h1><div class="piste"><i></i><b></b><b></b><b></b></div><small>Touche pour passer</small></div>`);
 $("#intro").onclick = () => $("#intro").remove();

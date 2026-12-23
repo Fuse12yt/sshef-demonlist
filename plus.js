@@ -1,0 +1,69 @@
+// Réglages, progression, profils, modérateurs, neige
+globalThis.R = { volume: 100, particules: true, secousse: true, auto: true, hitbox: false, neige: true, calme: false, ...JSON.parse(localStorage.getItem("reglages") || "{}") };
+let P = { progres: [], modo: false, attente: [], journal: [], modos: [] };
+const local = () => JSON.parse(localStorage.getItem("essais") || "{}");
+globalThis.essaisDe = id => Math.max(local()[id] || 0, P.progres.find(x => x.mini === id && x.pseudo === D.moi?.pseudo)?.essais || 0);
+globalThis.progres = async (id, pct, essais) => {
+  localStorage.setItem("essais", JSON.stringify({ ...local(), [id]: essais }));
+  if (!D.moi || D.moi.admin) return;
+  const moi = P.progres.find(x => x.mini === id && x.pseudo === D.moi.pseudo);
+  if (moi) { moi.pct = Math.max(moi.pct, pct); moi.essais = essais; } else P.progres.push({ pseudo: D.moi.pseudo, mini: id, pct, essais });
+  await sb.rpc("s_progres", { t: token, m: id, c: pct, e: essais });
+};
+async function chargerPlus() { const { data } = await sb.rpc("s_plus", { t: token }); if (data) P = data; }
+
+const profil = pages.joueur;
+pages.joueur = j => {
+  const demon = finis(j).sort((a, b) => a.pos - b.pos)[0];
+  const jeu = M.reussites.filter(r => r.pseudo === j).map(r => M.mini.find(m => m.id === r.mini)).filter(Boolean).sort((a, b) => b.etoiles - a.etoiles);
+  return `<div class="trophees"><div class="trophee">🔥 Demon le plus dur${demon ? `<a href="#level/${demon.id}"><img src="${p(demon.image)}" alt=""><b>#${demon.pos} ${p(demon.nom)}</b></a>` : "<b>Aucun</b>"}</div>
+    <div class="trophee">🕹️ Level du jeu le plus dur<b>${jeu[0] ? `<a href="#jeu/${jeu[0].id}">${p(jeu[0].nom)} • ${jeu[0].etoiles} ⭐</a>` : "Aucun"}</b><small>${jeu.length} levels finis • ${jeu.reduce((s, m) => s + m.etoiles, 0)} ⭐</small></div></div>` + profil(j);
+};
+const jeuAvant = pages.jeu;
+pages.jeu = id => {
+  const n = M.mini.find(m => m.id == id);
+  if (!n) return jeuAvant(id);
+  const l = P.progres.filter(x => x.mini === n.id).sort((a, b) => b.pct - a.pct || a.essais - b.essais);
+  return jeuAvant(id) + `<h2>📊 Classement du level</h2>${l.map((x, i) => `<a class="carte ligne" href="#joueur/${encodeURIComponent(x.pseudo)}"><div class="corps"><b>#${i + 1} ${p(x.pseudo)}</b><span class="pts">${x.pct} %</span><small>${x.essais} essais</small></div><div class="barre"><i style="width:${x.pct}%"></i></div></a>`).join("") || "<p>Personne n'a encore essayé.</p>"}`;
+};
+const OPTIONS = [["particules", "✨ Particules"], ["secousse", "📳 Secousse à la mort"], ["auto", "◆ Checkpoints automatiques"], ["hitbox", "🟩 Voir la hitbox"], ["neige", "❄️ Neige (jusqu'au 25 décembre)"], ["calme", "🧘 Moins d'animations"]];
+pages.reglages = () => `<div class="boite"><h2>⚙️ Réglages</h2>${OPTIONS.map(([k, t]) => `<label class="option">${t}<input type="checkbox" data-r="${k}" ${R[k] ? "checked" : ""}></label>`).join("")}
+  <label>🔊 Volume <input type="range" data-r="volume" value="${R.volume}"></label></div>
+  ${D.moi?.admin ? `<div class="boite"><h2>🪐 Gravité (tout le monde)</h2><input type="range" id="grav" min="70" max="130" value="${Math.round((+D.textes.gravite || 1) * 100)}"><b id="gv">${Math.round((+D.textes.gravite || 1) * 100)} %</b><p>Attention : loin de 100 %, des levels peuvent devenir impossibles.</p></div>` : ""}`;
+pages.staff = () => !(D.moi?.admin || P.modo) ? "<h2>Réservé au staff</h2>" : `<h2>🛡️ Staff</h2>
+  ${D.moi.admin ? `<div class="boite">Modérateurs<select id="modo">${comptesAdmin.filter(c => !c.admin).map(c => `<option>${p(c.pseudo)}</option>`).join("")}</select><button data-modo="1">Nommer modo</button><button data-modo="">Retirer</button><p>Modos : ${P.modos.map(p).join(", ") || "aucun"}</p></div>` : ""}
+  <h2>Demandes</h2>${P.attente.map(a => `<div class="carte ligne"><div class="corps"><b>${p(a.pseudo)} : ${p(niveau(a.niveau)?.nom)}</b><span><button data-juge="${a.niveau}" data-j="${p(a.pseudo)}" data-oui="1">Oui</button><button data-juge="${a.niveau}" data-j="${p(a.pseudo)}" data-oui="">Non</button></span></div></div>`).join("") || "<p>Aucune.</p>"}
+  <h2>Levels à accepter</h2>${M.mini.filter(m => m.statut !== "ok").map(m => `<div class="carte ligne"><div class="corps"><b>${p(m.nom)} par ${p(m.auteur)}</b><span><input type="number" id="et${m.id}" min="1" max="10" value="3" style="width:70px"><button data-accepte="${m.id}">Accepter</button><button data-refuse="${m.id}">Refuser</button></span></div></div>`).join("") || "<p>Aucun.</p>"}
+  <h2>📜 Journal</h2>${P.journal.map(j => `<p>${new Date(j.quand).toLocaleString("fr-FR")} — ${p(j.texte)}</p>`).join("")}`;
+
+const compteAvant = pages.compte;
+pages.compte = () => (D.moi?.admin || P.modo ? `<a class="btn" href="#staff">🛡️ Espace staff</a>` : "") + compteAvant();
+
+function neige() {
+  const d = new Date(), noel = d.getMonth() === 11 && d.getDate() <= 25;
+  document.querySelectorAll(".flocon").forEach(f => f.remove());
+  document.body.classList.toggle("calme", !!R.calme);
+  if (noel && R.neige && !R.calme) for (let i = 0; i < 45; i++)
+    document.body.insertAdjacentHTML("beforeend", `<span class="flocon" style="left:${Math.random() * 100}%;font-size:${8 + Math.random() * 16}px;animation-duration:${6 + Math.random() * 9}s;animation-delay:-${Math.random() * 15}s">❄</span>`);
+}
+addEventListener("input", e => {
+  const d = e.target.dataset;
+  if (d.r) { R[d.r] = e.target.type === "checkbox" ? e.target.checked : +e.target.value; localStorage.setItem("reglages", JSON.stringify(R)); if (d.r === "neige" || d.r === "calme") neige(); }
+  if (e.target.id === "grav") $("#gv").textContent = e.target.value + " %";
+});
+addEventListener("change", async e => { if (e.target.id === "grav") { await appel("s_texte", { t: token, c: "gravite", v: String(e.target.value / 100) }); avantJSON = ""; await charger(); } });
+addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.atelier) { const z = $("#page"); z.classList.toggle("atelier"); setTimeout(dessiner, 50); }
+  if (b.dataset.modo !== undefined) { await appel("s_modo", { t: token, p: $("#modo").value, oui: !!b.dataset.modo }); await chargerPlus(); afficher(); }
+});
+addEventListener("hashchange", () => $("#page").classList.remove("atelier"));
+// applique la gravité et recharge le staff en direct
+async function direct() {
+  GRAV = +D.textes.gravite || 1;
+  if (!document.querySelector("canvas") && !document.activeElement.matches("input,select,textarea")) { await charger(); GRAV = +D.textes.gravite || 1; await chargerPlus(); if (/#staff/.test(location.hash)) afficher(); }
+  else { const { data } = await sb.rpc("s_etat", { t: token }); if (data) GRAV = +data.textes.gravite || 1; }
+}
+setInterval(direct, 8000);
+(async () => { await charger(); await chargerExtras(); await chargerPlus(); GRAV = +D.textes.gravite || 1; afficher(); })();
+neige();
