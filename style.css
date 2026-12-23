@@ -99,3 +99,8 @@ header{box-shadow:0 8px 30px #0008}.carte,.boite{box-shadow:0 8px 24px #0006}.bo
 .trophee b{display:block;font-size:24px}.trophee img{width:100%;border-radius:12px;margin-top:8px}
 .barre{height:6px;background:#ffffff18}.barre i{display:block;height:100%;background:linear-gradient(90deg,#3ecf6e,#38d9ff)}
 .atelier{position:fixed;inset:0;z-index:25;max-width:none;overflow:auto;background:var(--fond)}
+.listes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:24px}
+.liste{display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 16px;border-radius:24px;text-align:center;transition:.25s;animation:entree .5s both}
+.liste:hover{transform:translateY(-10px) scale(1.03)}.liste span{font-size:72px;animation:rebond 2s ease-in-out infinite}.liste b{font:28px 'Russo One',Arial}
+.l1{background:linear-gradient(160deg,#c0203a,#3a0b2a)}.l2{background:linear-gradient(160deg,#6b3bd9,#1b1250);animation-delay:.1s}.l3{background:linear-gradient(160deg,#d99a12,#4a2a05);animation-delay:.2s}
+.succes{text-align:center;padding:16px}.succes>span{font-size:48px;display:block}.succes small{padding:2px}

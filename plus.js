@@ -67,3 +67,35 @@ async function direct() {
 setInterval(direct, 8000);
 (async () => { await charger(); await chargerExtras(); await chargerPlus(); GRAV = +D.textes.gravite || 1; afficher(); })();
 neige();
+
+// Les 3 listes
+const etoilesDe = j => M.reussites.filter(r => r.pseudo === j).reduce((s, r) => s + (M.mini.find(m => m.id === r.mini)?.etoiles || 0), 0);
+const nbJeu = j => M.reussites.filter(r => r.pseudo === j).length;
+const SUCCES = [
+  ["🥇", "Premier demon", "Valider 1 level de la Demon List", j => finis(j).length >= 1],
+  ["🔥", "Chasseur de demons", "Valider 5 demons", j => finis(j).length >= 5],
+  ["👿", "Maître des demons", "Valider 15 demons", j => finis(j).length >= 15],
+  ["👑", "Conquérant du top 1", "Valider le demon n°1", j => finis(j).some(n => n.pos === 1)],
+  ["💯", "500 points", "Atteindre 500 points", j => total(finis(j)) >= 500],
+  ["🕹️", "Premiers pas", "Finir 1 level du jeu", j => nbJeu(j) >= 1],
+  ["🚀", "Joueur confirmé", "Finir 10 levels du jeu", j => nbJeu(j) >= 10],
+  ["⭐", "Pluie d'étoiles", "Gagner 50 étoiles", j => etoilesDe(j) >= 50],
+  ["🎯", "Du premier coup", "Finir un level du jeu en 1 essai", j => M.reussites.some(r => r.pseudo === j && r.essais === 1)],
+  ["💀", "Persévérant", "Faire 100 essais sur un level", j => P.progres.some(x => x.pseudo === j && x.essais >= 100)]
+];
+const choix = () => `<div class="listes">
+  <a href="#levels" class="liste l1"><span>👿</span><b>Demon List</b><small>${D.niveaux.length} demons de Geometry Dash</small></a>
+  <a href="#succes" class="liste l2"><span>🏅</span><b>Achievement List</b><small>${SUCCES.length} succès à débloquer</small></a>
+  <a href="#etoiles" class="liste l3"><span>⭐</span><b>Star List</b><small>${M.mini.filter(m => m.statut === "ok").length} levels du site</small></a></div>`;
+const accueilAvant = pages.accueil;
+pages.accueil = () => `<h2 style="text-align:center">Choisis ta liste</h2>${choix()}` + accueilAvant();
+pages.succes = () => `<a href="#accueil">← Les 3 listes</a><h2>🏅 Achievement List</h2><div class="grille">${SUCCES.map(([icone, nom, desc, ok]) => {
+  const qui = D.joueurs.filter(ok), moi = D.moi && qui.includes(D.moi.pseudo);
+  return `<div class="carte succes ${moi ? "fini" : ""}"><span>${icone}</span><b>${nom}</b><p>${desc}</p><small>${moi ? "✅ Débloqué" : "🔒 Pas encore"}</small><small>${qui.map(p).join(", ") || "Personne"}</small></div>`;
+}).join("")}</div>`;
+pages.etoiles = () => {
+  const l = M.mini.filter(m => m.statut === "ok").sort((a, b) => b.etoiles - a.etoiles);
+  const rang = D.joueurs.map(j => [j, etoilesDe(j)]).sort((a, b) => b[1] - a[1]);
+  return `<a href="#accueil">← Les 3 listes</a><h2>⭐ Star List</h2>${l.map((m, i) => `<a class="carte ligne" href="#jeu/${m.id}"><div class="corps"><b>#${i + 1} ${p(m.nom)}</b><span class="pts">${m.etoiles} ⭐</span><small>✅ ${M.reussites.filter(r => r.mini === m.id).length} joueur(s)</small></div></a>`).join("")}
+    <h2>Classement des étoiles</h2>${rang.map(([j, s], i) => `<a class="carte ligne" href="#joueur/${encodeURIComponent(j)}"><div class="corps"><b>#${i + 1} ${p(j)}</b><span class="pts">${s} ⭐</span></div></a>`).join("") || "<p>Aucun joueur.</p>"}`;
+};
