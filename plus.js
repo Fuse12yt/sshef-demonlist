@@ -99,3 +99,26 @@ pages.etoiles = () => {
   return `<a href="#accueil">← Les 3 listes</a><h2>⭐ Star List</h2>${l.map((m, i) => `<a class="carte ligne" href="#jeu/${m.id}"><div class="corps"><b>#${i + 1} ${p(m.nom)}</b><span class="pts">${m.etoiles} ⭐</span><small>✅ ${M.reussites.filter(r => r.mini === m.id).length} joueur(s)</small></div></a>`).join("")}
     <h2>Classement des étoiles</h2>${rang.map(([j, s], i) => `<a class="carte ligne" href="#joueur/${encodeURIComponent(j)}"><div class="corps"><b>#${i + 1} ${p(j)}</b><span class="pts">${s} ⭐</span></div></a>`).join("") || "<p>Aucun joueur.</p>"}`;
 };
+
+// Nouveaux réglages
+const THEMES = { bleu: ["#5b4bff", "#1fb6e0"], violet: ["#8b2be2", "#ff4bbd"], rouge: ["#d91e46", "#ff8a2a"], vert: ["#0e9f6e", "#9bd91e"] };
+function theme() {
+  const [a, b] = THEMES[R.theme] || THEMES.bleu, s = document.documentElement.style;
+  s.setProperty("--a", a); s.setProperty("--b", b); s.setProperty("--bleu", b);
+  document.documentElement.style.fontSize = ""; document.body.style.fontSize = (R.texte || 18) + "px";
+}
+const reglagesAvant = pages.reglages;
+pages.reglages = () => {
+  const liste = (k, t, o) => `<label class="option">${t}<select data-s="${k}">${o.map(([v, n]) => `<option value="${v}" ${String(R[k] ?? o[0][0]) === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
+  return `<div class="boite"><h2>🎨 Style</h2>${liste("theme", "Thème du site", Object.keys(THEMES).map(k => [k, k]))}${liste("texte", "Taille du texte", [["18", "Normale"], ["16", "Petite"], ["21", "Grande"]])}
+    ${liste("skin", "Couleur de ton skin", [["", "Selon le mode"], ["#ffffff", "Blanc"], ["#ff3b6b", "Rouge"], ["#3ecf6e", "Vert"], ["#ffc94a", "Or"], ["#b04bff", "Violet"]])}
+    ${liste("portail", "Skin des portails", [["classique", "Classique"], ["neon", "Néon tournant"], ["cristal", "Cristal"]])}${liste("trainee", "Traînée", [["30", "Normale"], ["0", "Aucune"], ["80", "Longue"]])}
+    ${liste("victoire", "Animation de victoire", [["true", "Oui"], ["false", "Non"]])}</div>` + reglagesAvant();
+};
+addEventListener("change", e => {
+  const k = e.target.dataset.s; if (!k) return;
+  const v = e.target.value;
+  R[k] = k === "victoire" ? v === "true" : k === "trainee" || k === "texte" ? +v : v;
+  localStorage.setItem("reglages", JSON.stringify(R)); theme();
+});
+theme();

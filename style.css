@@ -104,3 +104,35 @@ header{box-shadow:0 8px 30px #0008}.carte,.boite{box-shadow:0 8px 24px #0006}.bo
 .liste:hover{transform:translateY(-10px) scale(1.03)}.liste span{font-size:72px;animation:rebond 2s ease-in-out infinite}.liste b{font:28px 'Russo One',Arial}
 .l1{background:linear-gradient(160deg,#c0203a,#3a0b2a)}.l2{background:linear-gradient(160deg,#6b3bd9,#1b1250);animation-delay:.1s}.l3{background:linear-gradient(160deg,#d99a12,#4a2a05);animation-delay:.2s}
 .succes{text-align:center;padding:16px}.succes>span{font-size:48px;display:block}.succes small{padding:2px}
+/* Refonte */
+:root{--a:#5b4bff;--b:#1fb6e0}
+.btn,button,nav a:hover,nav a.actif,.puces a.on,.puces a:hover{background:linear-gradient(120deg,var(--a),var(--b))}
+.puces button.on{background:#fff}
+button,.btn{border-radius:999px;box-shadow:0 4px 14px color-mix(in srgb,var(--a) 40%,transparent);border:1px solid #ffffff25}
+header{margin:10px auto;max-width:1100px;border-radius:999px;border:1px solid #ffffff1c;background:#0d1022cc;top:8px}
+.carte,.boite,.stats div{border-radius:22px;border:1px solid #ffffff1c;background-color:#141830d9}
+input,select,textarea{border-radius:14px}
+main h2{display:flex;align-items:center;gap:10px}main h2::before{content:"";width:6px;height:1em;border-radius:6px;background:linear-gradient(var(--a),var(--b))}
+.hero h2::before,.boite h2::before{display:none}.boite h2{justify-content:center}
+.victoire{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000a;border-radius:16px;overflow:hidden;animation:entree .3s;text-align:center}
+.victoire h2{font-size:clamp(24px,7vw,56px);margin:0;color:var(--or);animation:zoom .7s cubic-bezier(.2,2,.4,1) both}.victoire h2::before{display:none}
+.victoire b{display:inline-block;font-size:44px;animation:zoom .6s cubic-bezier(.2,2,.4,1) both}
+.victoire i{position:absolute;left:50%;top:50%;width:9px;height:14px;animation:confetti 1.6s ease-out both}
+.victoire p{margin:6px}
+@keyframes confetti{from{transform:none}to{transform:translate(var(--x),var(--y)) rotate(720deg);opacity:0}}
+@media(max-width:650px){header{border-radius:20px;margin:6px}}
+:root{--a:#5b4bff;--b:#1fb6e0}
+.btn,button,nav a:hover,nav a.actif,.puces a.on,.puces a:hover{background:linear-gradient(120deg,var(--a),var(--b))}
+.puces button.on{background:#fff}
+button,.btn{border-radius:999px;box-shadow:0 4px 14px color-mix(in srgb,var(--a) 40%,transparent);border:1px solid #ffffff25}
+header{margin:8px auto;max-width:1100px;border-radius:999px;border:1px solid #ffffff1c;background:#0d1022cc;top:8px}
+.carte,.boite,.stats div{border-radius:22px;border:1px solid #ffffff1c;background-color:#141830d9}
+input,select,textarea{border-radius:14px}
+main h2{display:flex;align-items:center;gap:10px}main h2::before{content:"";width:6px;height:1em;border-radius:6px;background:linear-gradient(var(--a),var(--b))}
+.boite h2{justify-content:center}.boite h2::before,.hero h2::before{display:none}
+.victoire{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000a;border-radius:16px;overflow:hidden;animation:entree .3s;text-align:center}
+.victoire h2{font-size:clamp(24px,7vw,56px);margin:0;color:var(--or);animation:zoom .7s cubic-bezier(.2,2,.4,1) both}.victoire h2::before{display:none}
+.victoire b{display:inline-block;font-size:44px;animation:zoom .6s cubic-bezier(.2,2,.4,1) both}
+.victoire i{position:absolute;left:50%;top:50%;width:9px;height:14px;animation:confetti 1.6s ease-out both}.victoire p{margin:6px}
+@keyframes confetti{to{transform:translate(var(--x),var(--y)) rotate(720deg);opacity:0}}
+@media(max-width:650px){header{border-radius:20px;margin:6px}}

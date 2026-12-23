@@ -30,19 +30,19 @@ pages.jeu = id => {
 };
 // Éditeur
 let Ed = null;
-const CATS = { Blocs: { "#": "Bloc", _: "Demi-bloc" }, Dangers: { "^": "Pic", v: "Pic haut", o: "Scie" }, Orbes: { O: "Orbe jaune", P: "Orbe rose", U: "Orbe bleue", T: "Tremplin", Q: "Tremplin rouge", J: "Tremplin bleu" }, Portails: { C: "Cube", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider", G: "Gravité", F: "Rapide", N: "Normal", L: "Lent", H: "Très rapide", m: "Mini", n: "Taille normale" }, Décor: { "*": "Cristal", ...DECOS }, Couleurs: { R: "Rouge", V: "Vert", Y: "Jaune", I: "Bleu", X: "Violet", Z: "Rose" } };
+const CATS = { Blocs: { "#": "Bloc", _: "Demi-bloc" }, Dangers: { "^": "Pic", v: "Pic haut", o: "Scie" }, Orbes: { O: "Orbe jaune", P: "Orbe rose", U: "Orbe bleue", T: "Tremplin", Q: "Tremplin rouge", J: "Tremplin bleu" }, Portails: { C: "Cube", M: "Robot", E: "Swing", S: "Ship", B: "Ball", W: "Wave", A: "UFO", D: "Spider", G: "Gravité", F: "Rapide", N: "Normal", L: "Lent", H: "Très rapide", m: "Mini", n: "Taille normale" }, Décor: { "*": "Cristal", ...DECOS }, "Décor libre": {}, Couleurs: { R: "Rouge", V: "Vert", Y: "Jaune", I: "Bleu", X: "Violet", Z: "Rose" } };
 const copie = () => Ed.L.map(r => [...r]);
 pages.editeur = id => {
   if (!D.moi) return "<h2>Connecte-toi pour créer un level</h2>";
   if (!Ed || Ed.cle !== id) {
     const n = M.mini.find(m => m.id == id);
-    Ed = { cle: id, id: n?.id || null, nom: n?.nom || "Mon level", v: n?.vitesse || 300, e: n?.etoiles || 3, outil: "#", cat: "Blocs", z: 40, mode: "pinceau", sel: null, presse: null, scroll: 0, musique: n?.plan.split("@")[1] || "0", bpm: 130, seq: [...(n?.plan.split("@m.")[1]?.split(".")[1] || "1030506080605030")].map(Number), verifie: "", passe: [], futur: [], L: (n?.plan.split("@")[0] || Array(8).fill(".".repeat(100)).join("|")).split("|").map(r => [...r]) };
+    Ed = { cle: id, id: n?.id || null, nom: n?.nom || "Mon level", v: n?.vitesse || 300, e: n?.etoiles || 3, outil: "#", cat: "Blocs", z: 40, mode: "pinceau", sel: null, presse: null, scroll: 0, musique: n?.plan.split("@")[1] || "0", bpm: 130, deco: lireDeco(n?.plan.split("@")[2]), sticker: 0, taille: 2, seq: [...(n?.plan.split("@m.")[1]?.split(".")[1] || "1030506080605030")].map(Number), verifie: "", passe: [], futur: [], L: (n?.plan.split("@")[0] || Array(8).fill(".".repeat(100)).join("|")).split("|").map(r => [...r]) };
   }
   setTimeout(dessiner);
   return `<a href="#jeu">← Retour</a><h2>🛠️ Éditeur</h2><div class="puces">${Object.keys(CATS).map(k => `<button data-cat="${k}" class="${Ed.cat === k ? "on" : ""}">${k}</button>`).join("")}</div>
     <div class="puces">${Object.entries({ ...CATS[Ed.cat], ".": "🧽 Gomme" }).map(([k, t]) => `<button data-outil="${k}" class="${Ed.outil === k ? "on" : ""}" style="border-bottom:5px solid ${COUL[k] || "#888"}">${t}</button>`).join("")}</div>
     <div class="puces"><button data-ed="undo">↶ Annuler</button><button data-ed="redo">↷ Rétablir</button>${[["pinceau", "🖌️ Pinceau"], ["rect", "▭ Rectangle"], ["sel", "⬚ Sélection"]].map(([k, t]) => `<button data-mode="${k}" class="${Ed.mode === k ? "on" : ""}">${t}</button>`).join("")}<button data-ed="copier">📋 Copier</button><button data-ed="couper">✂️ Couper</button><button data-ed="coller">📌 Coller</button><button data-ed="miroir">↔ Miroir</button><button data-ed="vider">🧹 Vider</button><button data-ed="zp">🔍+</button><button data-ed="zm">🔍−</button></div>
-    <button data-atelier="1">⛶ Éditeur plein écran</button><div class="defile"><div id="large"><canvas id="grille"></canvas></div></div><p>Fais défiler vers la droite : la grille s'allonge toute seule. Sélection : clique sur deux coins. Coller : appuie sur 📌, puis sur la case voulue. Ctrl+Z annule.</p>
+    ${Ed.cat === "Décor libre" ? `<div class="puces">${STICKERS.map((s, i) => `<button data-sticker="${i}" class="${Ed.sticker === i ? "on" : ""}">${s}</button>`).join("")}</div><div class="puces">Taille ${[1, 2, 3, 4].map(t => `<button data-taille="${t}" class="${Ed.taille === t ? "on" : ""}">×${t}</button>`).join("")}</div><p>Le décor se place derrière et ne touche pas le joueur. Retouche un décor pour le retirer.</p>` : ""}<button data-atelier="1">⛶ Éditeur plein écran</button><div class="defile"><div id="large"><canvas id="grille"></canvas></div></div><p>Fais défiler vers la droite : la grille s'allonge toute seule. Sélection : clique sur deux coins. Coller : appuie sur 📌, puis sur la case voulue. Ctrl+Z annule.</p>
     <label>Musique <select id="eM">${PISTES.map((m, i) => `<option value="${i}" ${Ed.musique === String(i) ? "selected" : ""}>${m[0]}</option>`).join("")}</select></label><button data-ed="ecouter">🎵 Écouter 5 s</button>
     <details class="boite" ${Ed.musique[0] === "m" ? "open" : ""}><summary>🎹 Créer ma musique</summary><div class="piano">${[8, 7, 6, 5, 4, 3, 2, 1].map(h => Ed.seq.map((v, i) => `<i data-note="${h}" data-temps="${i}" class="${v === h ? "on" : ""}"></i>`).join("")).join("")}</div>Tempo (90 à 190)<input id="eB" type="number" min="90" max="190" value="${Ed.bpm}"></details>
     <button data-ed="ici">▶ Tester depuis la vue</button>
@@ -62,6 +62,7 @@ function dessiner() {
   }
   const x = c.getContext("2d"), de = Math.floor(boite.scrollLeft / n);
   x.translate(-boite.scrollLeft, 0);
+  dessinerDeco(x, Ed.deco, 0, n);
   Ed.L.forEach((r, k) => { for (let i = de; i < Math.min(r.length, de + c.width / n + 2); i++) { x.strokeStyle = i % 10 ? "#ffffff18" : "#ffffff60"; x.lineWidth = 1; x.strokeRect(i * n, k * n, n, n); tuile(x, r[i], i * n, k * n, n); if (!k && i % 10 === 0) { x.fillStyle = "#888"; x.font = "10px sans-serif"; x.fillText(i, i * n + 2, 10); } } });
   x.strokeStyle = "#fff"; x.lineWidth = 3;
   if (Ed.coin) x.strokeRect(Ed.coin[0] * n, Ed.coin[1] * n, n, n);
@@ -69,6 +70,12 @@ function dessiner() {
   const poser = (e, clic) => {
     const b = c.getBoundingClientRect(), i = Math.floor((e.clientX - b.left + boite.scrollLeft) / n), k = Math.floor((e.clientY - b.top) / n);
     if (Ed.L[k]?.[i] === undefined) return;
+    if (Ed.cat === "Décor libre") {
+      if (!clic) return;
+      const j = Ed.deco.findIndex(q => q[0] === i && q[1] === k);
+      j >= 0 ? Ed.deco.splice(j, 1) : Ed.deco.push([i, k, Ed.sticker, Ed.taille]);
+      return dessiner();
+    }
     const memo = () => { Ed.passe.push(copie()); if (Ed.passe.length > 60) Ed.passe.shift(); Ed.futur = []; };
     if (Ed.coller) { memo(); Ed.presse.forEach((r, y) => r.forEach((t, q) => { if (Ed.L[k + y]?.[i + q] !== undefined) Ed.L[k + y][i + q] = t; })); Ed.coller = false; return dessiner(); }
     if (Ed.mode !== "pinceau" && !Ed.coin) { Ed.coin = [i, k]; return dessiner(); }
@@ -118,15 +125,17 @@ addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !Ed) return;
   const d = b.dataset, plan = () => {
     const fin = Math.max(30, ...Ed.L.map(r => r.join("").replace(/\.+$/, "").length + 6));
-    return Ed.L.map(r => r.join("").padEnd(fin, ".").slice(0, fin)).join("|") + "@" + Ed.musique;
+    return Ed.L.map(r => r.join("").padEnd(fin, ".").slice(0, fin)).join("|") + "@" + Ed.musique + "@" + Ed.deco.map(q => q.join(",")).join(";");
   };
+  if (d.sticker) { Ed.sticker = +d.sticker; afficher(); }
+  if (d.taille) { Ed.taille = +d.taille; afficher(); }
   if (d.mode) { Ed.mode = d.mode; Ed.coin = null; document.querySelectorAll("[data-mode]").forEach(o => o.classList.toggle("on", o === b)); }
   if (["copier", "couper", "coller", "miroir", "vider"].includes(d.ed)) selection(d.ed);
   if (d.ed === "ecouter") { const fin = musique(Ed.musique); setTimeout(fin, 5000); }
   if (d.outil) { Ed.outil = d.outil; document.querySelectorAll("[data-outil]").forEach(o => o.classList.toggle("on", o === b)); }
   if (d.ed === "plus") Ed.L.forEach(r => r.push(..."..........")), dessiner();
   if (d.ed === "moins" && Ed.L[0].length > 30) Ed.L.forEach(r => r.splice(-10)), dessiner();
-  if (d.cat) { Ed.cat = d.cat; Ed.outil = Object.keys(CATS[d.cat])[0]; afficher(); }
+  if (d.cat) { Ed.cat = d.cat; Ed.outil = Object.keys(CATS[d.cat])[0] || Ed.outil; afficher(); }
   if (d.ed === "undo") annuler("passe", "futur");
   if (d.ed === "redo") annuler("futur", "passe");
   if (d.ed === "rect") { Ed.rect = !Ed.rect; Ed.coin = null; b.classList.toggle("on", Ed.rect); }
