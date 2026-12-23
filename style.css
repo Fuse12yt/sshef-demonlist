@@ -55,3 +55,16 @@ nav a{text-align:center;font-size:22px;padding:4px 8px}.menu>a span{display:bloc
 main{padding:14px 12px 90px}.grille{grid-template-columns:1fr}.fiche{padding:6px}
 .corps{flex-wrap:wrap}.stats div{padding:10px 18px}button,.btn{min-height:46px}footer{padding-bottom:90px}
 }
+canvas{width:100%;border-radius:16px;border:2px solid var(--bleu);touch-action:none;user-select:none}
+summary{cursor:pointer}details form{width:100%}
+#intro{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#1b1464,#080a14);animation:fin .5s 2.7s forwards}
+#intro h1{font-size:clamp(50px,15vw,130px);margin:0;color:var(--or);animation:zoom 1s cubic-bezier(.2,2,.4,1) both,lueur 1s infinite alternate}
+.piste{position:relative;width:min(90vw,500px);height:100px;border-bottom:3px solid #fff;overflow:hidden}
+.piste i{position:absolute;bottom:0;left:60px;width:36px;height:36px;background:var(--bleu);border:8px solid #fff;animation:saut .9s linear infinite}
+.piste b{position:absolute;bottom:0;left:100%;border:18px solid transparent;border-bottom:34px solid #fff;border-top:0;animation:defile 1.8s linear infinite}
+.piste b:nth-of-type(2){animation-delay:.9s}.piste b:nth-of-type(3){animation-delay:1.8s}
+.hero{position:relative}main h2{animation:entree .5s}
+@keyframes saut{0%,20%{transform:none}55%{transform:translateY(-60px) rotate(90deg)}90%,100%{transform:rotate(180deg)}}
+@keyframes defile{to{left:-40px}}
+@keyframes zoom{from{transform:scale(0) rotate(-20deg)}}
+@keyframes fin{to{opacity:0;visibility:hidden}}

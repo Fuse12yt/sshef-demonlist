@@ -94,7 +94,7 @@ const pages = {
       <button value="s_connexion">Se connecter</button><button value="s_inscription">Créer un compte</button></form>`;
     const corps = admin() ? `<h2>Demandes à valider</h2>${D.attente.map(a => `<div class="carte ligne"><div class="corps"><b>${p(a.pseudo)} : ${p(niveau(a.niveau)?.nom)}</b><span>
       <button data-juge="${a.niveau}" data-j="${p(a.pseudo)}" data-oui="1">Oui</button><button data-juge="${a.niveau}" data-j="${p(a.pseudo)}" data-oui="">Non</button></span></div></div>`).join("") || "<p>Aucune demande.</p>"}` : pages.joueur(D.moi.pseudo);
-    return corps + `<p><button id="sortir">Se déconnecter</button></p>`;
+    return corps + `<p>${admin() ? `<a class="btn" href="#joueurs">👥 Gérer les comptes</a><a class="btn" href="#jeu">🕹️ Gérer le mini-jeu</a>` : ""}<button id="sortir">Se déconnecter</button></p>`;
   }
 };
 function afficher() {
@@ -134,7 +134,7 @@ addEventListener("submit", async e => {
   } else if (f.dataset.f === "texte") {
     await appel("s_texte", { t: token, c: f.dataset.cle, v: v.val });
     await charger(); alert("Enregistré ✅");
-  } else {
+  } else if (f.dataset.f === "niveau") {
     const img = v.fichier.size ? await image(v.fichier) : null;
     await appel("s_niveau", { t: token, i: f.dataset.id ? +f.dataset.id : null, n: v.nom, pts: +v.points, rang: +v.pos, img, d: v.description, vid: v.video });
     avantJSON = ""; await charger(); location.hash = "levels";
@@ -152,5 +152,5 @@ addEventListener("click", async e => {
   else return;
   await charger();
 });
-charger();
-setInterval(() => { if (!document.activeElement.matches("input,textarea") && !/#edit|#infos/.test(location.hash) && !$("#tuto") && !$("iframe,video")) charger(); }, 30000);
+
+setInterval(() => { if (!document.activeElement.matches("input,textarea") && !/#edit|#infos/.test(location.hash) && !$("#tuto") && !$("iframe,video,canvas") && !/#joueurs|#jeu/.test(location.hash)) charger(); }, 30000);
